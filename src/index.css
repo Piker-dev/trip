@@ -1,0 +1,460 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   В дорогу · дизайн-система «Тропа» / «Ночной лагерь»
+   ───────────────────────────────────────────────────────────────────────────
+   Фон собирается слоями через переменные, а не через порядок классов:
+     · поверхность (.frame-bg / .hero-bg / .brand-chip) задаёт
+       background-color и слой --surface-gradient;
+     · .topo добавляет слой --surface-pattern;
+     · одно общее правило композитит оба слоя в background-image.
+   Поэтому «grain topo hero-bg» и «frame-bg topo» работают одинаково
+   в любом порядке классов и в обеих темах.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─────────────────────────── СВЕТЛАЯ ТЕМА «Тропа» ─────────────────────────── */
+:root {
+  color-scheme: light;
+
+  /* Бумага: фон → поверхность → границы */
+  --c-paper-50: 251 249 243;
+  --c-paper-100: 243 239 228;
+  --c-paper-200: 228 221 203;
+  --c-paper-300: 207 197 172;
+  --c-paper-400: 179 167 139;
+
+  /* Хвоя: доминанта бренда и основной текст (950 — самый глубокий) */
+  --c-pine-50: 239 245 240;
+  --c-pine-100: 223 234 225;
+  --c-pine-200: 195 216 201;
+  --c-pine-300: 147 180 159;
+  --c-pine-400: 66 114 84;
+  --c-pine-500: 53 112 78;
+  --c-pine-600: 44 90 63;
+  --c-pine-700: 35 74 52;
+  --c-pine-800: 26 56 38;
+  --c-pine-900: 18 41 28;
+  --c-pine-950: 11 31 20;
+
+  /* Янтарь: внимание, «осталось», заметки */
+  --c-trail-100: 253 240 210;
+  --c-trail-300: 247 200 96;
+  --c-trail-500: 224 138 0;
+  --c-trail-600: 178 106 0;
+  --c-trail-700: 138 82 0;
+
+  --c-surface: 255 255 255;
+
+  /* Второстепенные подписи: серо-зелёные, читаемые на ярком солнце */
+  --c-mute-1: 107 117 102;
+  --c-mute-2: 85 96 82;
+  --c-mute-3: 61 71 57;
+
+  /* Семантика: soft — подложка, ink — текст на ней, mid — заливка/иконка */
+  --c-ok-soft: 228 245 210;
+  --c-ok-ink: 47 93 20;
+  --c-ok-mid: 58 106 24;
+
+  --c-danger-soft: 252 227 230;
+  --c-danger-ink: 168 16 42;
+  --c-danger-mid: 216 30 63;
+
+  --c-info-soft: 220 234 251;
+  --c-info-ink: 20 72 127;
+  --c-info-mid: 30 111 191;
+
+  /* Персональные цвета семьи: soft — бейдж, ink — текст/заливка, base — точка */
+  --u-blue-soft: 227 235 253;   --u-blue-ink: 27 58 158;     --u-blue-base: 37 99 235;
+  --u-pink-soft: 252 228 240;   --u-pink-ink: 157 20 78;     --u-pink-base: 219 39 119;
+  --u-green-soft: 220 245 227;  --u-green-ink: 19 105 52;    --u-green-base: 22 163 74;
+  --u-amber-soft: 253 240 210;  --u-amber-ink: 138 82 0;     --u-amber-base: 224 138 0;
+  --u-violet-soft: 235 230 254; --u-violet-ink: 88 32 176;   --u-violet-base: 139 92 246;
+  --u-cyan-soft: 207 240 246;   --u-cyan-ink: 12 92 112;     --u-cyan-base: 6 182 212;
+  --u-red-soft: 253 226 226;    --u-red-ink: 153 22 22;      --u-red-base: 225 45 45;
+  --u-lime-soft: 232 247 203;   --u-lime-ink: 63 98 18;      --u-lime-base: 132 204 22;
+
+  /* Каркас превью и hero поездки (hero всегда тёмный в обеих темах) */
+  --frame: 12 31 21;
+  --hero-a: 18 41 28;
+  --hero-b: 35 74 52;
+  --hero-c: 44 90 63;
+  --glow-a: 245 158 11;
+  --glow-b: 37 99 235;
+
+  --strike: 122 163 138;
+  --scroll-thumb: 195 216 201;
+  --scroll-hover: 53 112 78;
+
+  /* Текстуры — единственный источник правды */
+  --topo-size: 280px 280px;
+  --topo-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='280' height='280' viewBox='0 0 280 280' fill='none' stroke='%23ffffff' stroke-opacity='0.07' stroke-width='1.3'%3E%3Cpath d='M0 34c46-16 92 14 140 2s94-26 140-8'/%3E%3Cpath d='M0 78c46-16 92 14 140 2s94-26 140-8'/%3E%3Cpath d='M0 122c46-16 92 14 140 2s94-26 140-8'/%3E%3Cpath d='M0 166c46-16 92 14 140 2s94-26 140-8'/%3E%3Cpath d='M0 210c46-16 92 14 140 2s94-26 140-8'/%3E%3Cpath d='M0 254c46-16 92 14 140 2s94-26 140-8'/%3E%3Cpath d='M196 150c16-12 40-8 48 8s-6 36-26 36-40-30-22-44z'/%3E%3Cpath d='M204 160c10-8 26-5 31 5s-4 24-17 24-26-20-14-29z'/%3E%3C/svg%3E");
+  --grain-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+/* ────────────────────────── ТЁМНАЯ ТЕМА «Ночной лагерь» ───────────────────── */
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --c-paper-50: 14 22 19;
+  --c-paper-100: 21 31 26;
+  --c-paper-200: 34 48 40;
+  --c-paper-300: 51 68 58;
+  --c-paper-400: 74 93 81;
+
+  /* Инверсия: 50–300 — тёмные подложки, 800–950 — светлый текст */
+  --c-pine-50: 22 48 31;
+  --c-pine-100: 27 58 42;
+  --c-pine-200: 36 82 59;
+  --c-pine-300: 47 108 76;
+  --c-pine-400: 62 155 107;
+  --c-pine-500: 87 194 136;
+  --c-pine-600: 42 127 80;
+  --c-pine-700: 34 104 66;
+  --c-pine-800: 211 228 211;
+  --c-pine-900: 230 240 230;
+  --c-pine-950: 242 248 242;
+
+  --c-trail-100: 51 39 14;
+  --c-trail-300: 255 194 77;
+  --c-trail-500: 245 158 11;
+  --c-trail-600: 255 178 36;
+  --c-trail-700: 255 208 138;
+
+  --c-surface: 24 35 29;
+
+  --c-mute-1: 143 163 150;
+  --c-mute-2: 169 188 175;
+  --c-mute-3: 198 214 201;
+
+  --c-ok-soft: 30 48 20;
+  --c-ok-ink: 181 228 140;
+  --c-ok-mid: 50 133 48;
+
+  --c-danger-soft: 59 22 32;
+  --c-danger-ink: 255 143 163;
+  --c-danger-mid: 205 45 60;
+
+  --c-info-soft: 16 40 61;
+  --c-info-ink: 124 196 245;
+  --c-info-mid: 56 163 240;
+
+  --u-blue-soft: 22 35 61;    --u-blue-ink: 158 190 250;   --u-blue-base: 76 141 246;
+  --u-pink-soft: 55 22 40;    --u-pink-ink: 249 168 212;   --u-pink-base: 236 72 153;
+  --u-green-soft: 20 48 30;   --u-green-ink: 134 230 165;  --u-green-base: 34 197 94;
+  --u-amber-soft: 51 39 14;   --u-amber-ink: 255 205 120;  --u-amber-base: 245 158 11;
+  --u-violet-soft: 38 28 66;  --u-violet-ink: 196 176 253; --u-violet-base: 139 92 246;
+  --u-cyan-soft: 14 44 54;    --u-cyan-ink: 126 224 240;   --u-cyan-base: 34 211 238;
+  --u-red-soft: 58 22 24;     --u-red-ink: 255 160 160;    --u-red-base: 248 80 80;
+  --u-lime-soft: 33 48 16;    --u-lime-ink: 190 242 130;   --u-lime-base: 163 230 53;
+
+  --frame: 6 11 9;
+  --hero-a: 10 30 24;
+  --hero-b: 20 64 46;
+  --hero-c: 31 107 69;
+  --glow-a: 245 158 11;
+  --glow-b: 56 189 248;
+
+  --strike: 78 143 107;
+  --scroll-thumb: 51 68 58;
+  --scroll-hover: 87 194 136;
+}
+
+/* ─────────────────────────────────── БАЗА ─────────────────────────────────── */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-paper-50 font-sans text-pine-950 antialiased;
+    overscroll-behavior: none;
+    text-rendering: optimizeLegibility;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--scroll-thumb)) transparent;
+  }
+
+  /* Скроллбары во всём приложении — в палитре проекта, не браузерные */
+  *::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgb(var(--scroll-thumb));
+    border-radius: 99px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--scroll-hover));
+  }
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  ::selection {
+    background: rgb(var(--c-pine-600) / 0.22);
+    color: rgb(var(--c-pine-950));
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-pine-500 ring-offset-2 ring-offset-paper-50;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+  }
+
+  input[type='date'] {
+    min-width: 0;
+  }
+
+  button {
+    touch-action: manipulation;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/* ───────────────────────────────── УТИЛИТЫ ────────────────────────────────── */
+@layer utilities {
+  /* Поверхности объявляют цвет и свой градиентный слой */
+  .frame-bg {
+    background-color: rgb(var(--frame));
+  }
+
+  .hero-bg {
+    background-color: rgb(var(--hero-a));
+    --surface-gradient: linear-gradient(
+      135deg,
+      rgb(var(--hero-a)) 0%,
+      rgb(var(--hero-b)) 55%,
+      rgb(var(--hero-c)) 100%
+    );
+  }
+
+  .brand-chip {
+    background-color: rgb(var(--hero-b));
+    --surface-gradient: linear-gradient(135deg, rgb(var(--hero-b)), rgb(var(--hero-c)));
+  }
+
+  /* Паттерн объявляет свой слой — не перетирает градиент поверхности */
+  .topo {
+    --surface-pattern: var(--topo-pattern);
+  }
+
+  /* Композиция слоёв: паттерн сверху, градиент снизу, цвет — страховка */
+  .frame-bg,
+  .hero-bg,
+  .brand-chip,
+  .topo {
+    background-image: var(--surface-pattern, none), var(--surface-gradient, none);
+    background-repeat: repeat, no-repeat;
+    background-size: var(--topo-size), cover;
+    background-position: center, center;
+  }
+
+  /* Hero тёмный всегда → нативные контролы внутри него в тёмной схеме */
+  .hero-bg input {
+    color-scheme: dark;
+  }
+
+  .glow-a {
+    background-image: radial-gradient(closest-side, rgb(var(--glow-a) / 0.28), transparent);
+  }
+
+  .glow-b {
+    background-image: radial-gradient(closest-side, rgb(var(--glow-b) / 0.22), transparent);
+  }
+
+  .grain {
+    position: relative;
+  }
+  .grain::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: var(--grain-texture);
+  }
+
+  .nice-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--scroll-thumb)) transparent;
+  }
+  .nice-scroll::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  .nice-scroll::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 6px 0;
+  }
+  .nice-scroll::-webkit-scrollbar-thumb {
+    background: rgb(var(--scroll-thumb));
+    border-radius: 99px;
+  }
+  .nice-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--scroll-hover));
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pb-safe {
+    padding-bottom: max(env(safe-area-inset-bottom), 8px);
+  }
+  .pt-safe {
+    padding-top: max(env(safe-area-inset-top), 12px);
+  }
+
+  /* Вычёркивание собранной вещи — растущая линия, а не text-decoration */
+  .strike {
+    position: relative;
+  }
+  .strike::after {
+    content: '';
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    top: 55%;
+    height: 2px;
+    border-radius: 2px;
+    background: rgb(var(--strike));
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.3s ease 0.05s;
+  }
+  .is-packed .strike::after {
+    transform: scaleX(1);
+  }
+}
+
+/* ───────────────────── ПЛАВНАЯ СМЕНА ТЕМЫ БЕЗ КОНФЛИКТОВ ────────────────────
+   :where() даёт нулевую специфичность: любой transition-* из разметки
+   (transition, transition-all, transition-transform) остаётся главнее,
+   поэтому active:scale и FLIP-анимации не ломаются.                        */
+:where(.theme-fade *) {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-duration: 0.3s;
+  transition-timing-function: ease;
+}
+
+/* ────────────────────────────── АНИМАЦИИ ──────────────────────────────────── */
+@keyframes vd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vd-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  70% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes vd-toast {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes vd-wave {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes vd-shine {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.anim-rise {
+  animation: vd-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-pop {
+  animation: vd-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.anim-toast {
+  animation: vd-toast 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.anim-wave {
+  animation: vd-wave 1s ease-in-out infinite;
+  transform-origin: bottom left;
+}
+
+/* Блик по прогресс-бару, пока сборы не завершены */
+.shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.35) 50%,
+    transparent 70%
+  );
+  transform: translateX(-100%);
+  animation: vd-shine 2.6s infinite;
+}
+
+/* ───────────────────────── ДОСТУПНОСТЬ: МИНМУМ ДВИЖЕНИЯ ───────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
