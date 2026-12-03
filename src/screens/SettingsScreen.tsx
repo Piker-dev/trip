@@ -210,7 +210,7 @@ onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) vo
 </div>
 </section>
 <p className="flex items-center justify-center gap-1.5 pb-2 pt-1 text-[11px] font-semibold text-mute-1">
-В дорогу · PWA 1.0.2 · офлайн-первый семейный чек-лист
+В дорогу · PWA 1.0.3 · офлайн-первый семейный чек-лист
 </p>
 </div>
 );

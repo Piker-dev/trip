@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Backpack, CloudOff, Download, Moon, Package, RefreshCw, Settings, Sun, WifiOff } from 'lucide-react';
 import { useApp } from '../store';
+import { flushQueue, pullEvents } from '../api/github';
 import { Avatar, IconBtn, Spinner } from './ui';
 import { ReedLogo } from './FishingIcons';
 import { cx, things } from '../utils/format';
 import { palette } from '../theme';
 import type { Tab } from '../types';
 export function TopBar() {
+  const [syncing, setSyncing] = useState(false);
 const { me, theme, setTheme, openSheet, sync, pending, online, gh, syncNow } = useApp();
 const p = me ? palette(me.color) : null;
 const syncing = sync.phase === 'syncing';

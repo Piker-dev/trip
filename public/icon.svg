@@ -1,17 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
-<rect width="64" height="64" fill="#1c4532"/>
-<g stroke="#F6F2E8" stroke-linecap="round" fill="none">
-<path d="M16 57C16.4 46 17 34 17.4 24" stroke-width="2.6"/>
-<path d="M17.6 21L18 12" stroke-width="6.5"/>
-<path d="M18 10L18.3 5" stroke-width="2"/>
-<path d="M27 57C27.4 50 27.8 44 28.2 36" stroke-width="2.6"/>
-<path d="M28.4 33L28.8 25" stroke-width="5.5"/>
-<path d="M28.9 23L29.2 18" stroke-width="2"/>
-<path d="M16.5 55C11 50 8.5 44 9 36" stroke-width="2.2"/>
-<path d="M27.5 55C32 51 34 46 33.5 40" stroke-width="2.2"/>
-<path d="M5 57.5C14 55.5 24 55.5 33 57.5" stroke-width="2.4"/>
-<path d="M36 34q4 -3.2 8 0t8 0t8 0" stroke-width="2.4"/>
-<path d="M36 43q4 -3.2 8 0t8 0t8 0" stroke-width="2.4"/>
-<path d="M36 52q4 -3.2 8 0t8 0t8 0" stroke-width="2.4"/>
-</g>
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" fill="#1c4532"/>
+  
+  <!-- Палатка (слева) -->
+  <g stroke="#f0f9ff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- Треугольник палатки -->
+    <path d="M 110 360 L 180 180 L 250 360 Z"/>
+    <!-- Перекрещенные стойки -->
+    <line x1="165" y1="155" x2="195" y2="185"/>
+    <line x1="195" y1="155" x2="165" y2="185"/>
+  </g>
+  <!-- Вход в палатку -->
+  <path d="M 160 360 L 180 280 L 200 360 Z" fill="#0f291e"/>
+  
+  <!-- Котелок на треноге (справа) -->
+  <g stroke="#f0f9ff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- Тренога -->
+    <line x1="290" y1="380" x2="340" y2="260"/>
+    <line x1="390" y1="380" x2="340" y2="260"/>
+    <line x1="340" y1="380" x2="340" y2="220"/>
+    <!-- Котелок -->
+    <circle cx="340" cy="260" r="45"/>
+    <!-- Дужка -->
+    <path d="M 310 230 Q 340 200, 370 230"/>
+  </g>
+  
+  <!-- Огонь под котелком -->
+  <g stroke="#f0f9ff" stroke-width="26" stroke-linecap="round" fill="none">
+    <path d="M 325 340 Q 332 320, 335 335"/>
+    <path d="M 345 340 Q 352 320, 355 335"/>
+  </g>
 </svg>
