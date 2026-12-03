@@ -1,7 +1,7 @@
 {
   "name": "v-dorogu",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "scripts": {
     "icons": "node scripts/generate-icons.mjs",
@@ -17,7 +17,8 @@
     "idb-keyval": "^6.2.1",
     "lucide-react": "^0.451.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "qrcode.react": "^4.1.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.11",
