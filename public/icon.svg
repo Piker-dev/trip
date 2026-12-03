@@ -1,29 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1C3B2A"/><stop offset="1" stop-color="#0A1B12"/>
-    </linearGradient>
-    <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#153021"/><stop offset="1" stop-color="#0C1F15"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <g fill="none" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="4">
-    <path d="M0 96c92-32 184 28 280 4s188-52 232-16"/>
-    <path d="M0 176c92-32 184 28 280 4s188-52 232-16"/>
-    <path d="M0 256c92-32 184 28 280 4s188-52 232-16"/>
-  </g>
-  <circle cx="379" cy="120" r="48" fill="#F59E0B"/>
-  <path d="M340 205 494 410H186z" fill="#7AA38A"/>
-  <path d="M184 143 358 410H10z" fill="#F6F2E8"/>
-  <path d="M184 143 214 182h-60z" fill="#FFFFFF"/>
-  <rect x="0" y="410" width="512" height="102" fill="url(#gr)"/>
-  <g fill="#84CC16">
-    <rect x="24" y="441" width="46" height="11" rx="5.5"/>
-    <rect x="102" y="441" width="46" height="11" rx="5.5"/>
-    <rect x="180" y="441" width="46" height="11" rx="5.5"/>
-    <rect x="258" y="441" width="46" height="11" rx="5.5"/>
-    <rect x="336" y="441" width="46" height="11" rx="5.5"/>
-    <rect x="414" y="441" width="46" height="11" rx="5.5"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+<rect width="64" height="64" fill="#1c4532"/>
+<g stroke="#F6F2E8" stroke-linecap="round" fill="none">
+<path d="M16 57C16.4 46 17 34 17.4 24" stroke-width="2.6"/>
+<path d="M17.6 21L18 12" stroke-width="6.5"/>
+<path d="M18 10L18.3 5" stroke-width="2"/>
+<path d="M27 57C27.4 50 27.8 44 28.2 36" stroke-width="2.6"/>
+<path d="M28.4 33L28.8 25" stroke-width="5.5"/>
+<path d="M28.9 23L29.2 18" stroke-width="2"/>
+<path d="M16.5 55C11 50 8.5 44 9 36" stroke-width="2.2"/>
+<path d="M27.5 55C32 51 34 46 33.5 40" stroke-width="2.2"/>
+<path d="M5 57.5C14 55.5 24 55.5 33 57.5" stroke-width="2.4"/>
+<path d="M36 34q4 -3.2 8 0t8 0t8 0" stroke-width="2.4"/>
+<path d="M36 43q4 -3.2 8 0t8 0t8 0" stroke-width="2.4"/>
+<path d="M36 52q4 -3.2 8 0t8 0t8 0" stroke-width="2.4"/>
+</g>
 </svg>

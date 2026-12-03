@@ -176,8 +176,12 @@ onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) vo
 <p className="text-center text-[11px] font-semibold text-mute-2">{things(items.length)} · UTF-8 BOM для Excel</p>
 <details className="rounded-lg bg-paper-100 px-3 py-2 text-xs text-mute-2">
 <summary className="cursor-pointer select-none font-bold text-pine-500">Формат файла</summary>
-<code className="mt-1.5 block break-all rounded-md bg-surface p-2 text-[10px] leading-relaxed text-pine-800">Категория,Название,Место хранения</code>
-<p className="mt-1.5 leading-relaxed">Неизвестные категории создаются при импорте автоматически. Разделители «,» и «;» понимаются оба.</p>
+<code className="mt-1.5 block break-all rounded-md bg-surface p-2 text-[10px] leading-relaxed text-pine-800">Название;Категория;Место хранения;Количество;Комментарий</code>
+<p className="mt-1.5 leading-relaxed">
+Комментарий выгружается из заметки вещи; переносы строк и «;» внутри комментария экранируются кавычками.
+При импорте колонка «Комментарий» сохраняется в карточку. Неизвестные категории создаются автоматически.
+Разделители «;» и «,» понимаются оба, старый формат без комментария тоже читается.
+</p>
 </details>
 </div>
 </section>
@@ -189,6 +193,7 @@ onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) vo
 'Event sourcing: каждое действие — отдельный файл в events/, общие JSON никто не перезаписывает.',
 'Чтение применяет события по времени поверх базы — результат одинаков на всех устройствах.',
 '«Пригласить семью»: ссылка и QR подключают другой телефон к репозиторию за один тап.',
+'«Куда едем»: одно поле — город из списка или Enter, координаты и прогноз сохраняются сразу в базу и GitHub.',
 'Хештеги категорий и мест хранения: «#Гараж» показывает, что забрать именно оттуда, «Взять все» закрывает локацию одним тапом.',
 'Собранное вычёркивается и плавно уходит вниз — наверху только оставшаяся работа.',
 'Заметка раскрывается прямо в строке, в том числе у собранных вещей.',
@@ -205,7 +210,7 @@ onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) vo
 </div>
 </section>
 <p className="flex items-center justify-center gap-1.5 pb-2 pt-1 text-[11px] font-semibold text-mute-1">
-В дорогу · PWA 1.0.1 · офлайн-первый семейный чек-лист
+В дорогу · PWA 1.0.2 · офлайн-первый семейный чек-лист
 </p>
 </div>
 );

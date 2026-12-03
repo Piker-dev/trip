@@ -8,6 +8,7 @@ name: string;
 category: string;
 location: string;
 note: string;
+quantity?: number;
 toTake: boolean;
 assignedTo: string | null;
 packed: boolean;

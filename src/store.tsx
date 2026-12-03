@@ -15,7 +15,7 @@ import { buildCsv, csvToItems, downloadCsv } from './utils/csv';
 import { BASE_LOCATIONS, applyTheme, initialTheme } from './theme';
 import { addDays, things, todayISO, uid } from './utils/format';
 import { burst } from './utils/confetti';
-interface EmitOptions { toast?: string; kind?: ToastKind; undo?: Draft[]; }
+interface EmitOptions { toast?: string; kind?: ToastKind; undo?: Draft[]; immediate?: boolean; }
 interface Ctx extends Derived {
 ready: boolean;
 trips: Trip[];
@@ -43,7 +43,7 @@ connect: (cfg: GitHubConfig) => Promise<void>;
 disconnect: () => void;
 initRepository: () => Promise<void>;
 weather: WeatherState;
-refreshWeather: () => void;
+refreshWeather: (override?: TripConfig) => void;
 setTripConfig: (patch: Partial<TripConfig>) => void;
 addItem: (data: Pick<Item, 'name' | 'category' | 'location' | 'note' | 'toTake'>) => void;
 updateItem: (id: string, patch: Partial<Pick<Item, 'name' | 'category' | 'location' | 'note' | 'toTake'>>) => void;
@@ -279,10 +279,21 @@ const emit = useCallback((drafts: Draft[], opts: EmitOptions = {}) => {
 if (!drafts.length) return;
 const author = meId ?? 'local';
 const events = drafts.map((d) => createEvent(author, d));
-setQueue((cur) => [...cur, ...events]);
+/* Синхронно обновляем ref и локальную базу, чтобы немедленный syncNow увидел событие. */
+queueRef.current = [...queueRef.current, ...events];
+setQueue(queueRef.current);
+void db.saveQueue(queueRef.current);
 if (opts.toast) pushToast(opts.toast, opts.kind ?? 'success', opts.undo);
-if (ghRef.current) schedulePush();
-}, [meId, pushToast, schedulePush]);
+if (ghRef.current) {
+if (opts.immediate) {
+window.clearTimeout(pushTimer.current);
+void syncNow();
+schedulePush();
+} else {
+schedulePush();
+}
+}
+}, [meId, pushToast, schedulePush, syncNow]);
 const undoToast = useCallback((t: Toast) => {
 if (t.undo) emit(t.undo, { toast: 'Действие отменено', kind: 'info' });
 dismissToast(t.id);
@@ -304,10 +315,10 @@ document.removeEventListener('visibilitychange', onVisible);
 window.removeEventListener('online', onOnline);
 };
 }, [syncNow]);
-/* ── погода: кэш → сеть ── */
+/* ── погода: кэш → сеть; override позволяет мгновенно загрузить прогноз для новых координат ── */
 const tripKey = derived.trip.destination + '|' + derived.trip.lat + '|' + derived.trip.lon + '|' + derived.trip.dateFrom + '|' + derived.trip.dateTo;
-const loadWeather = useCallback(async () => {
-const cfg = tripRef.current;
+const loadWeather = useCallback(async (override?: TripConfig) => {
+const cfg = override ?? tripRef.current;
 const key = weatherKey(cfg.lat, cfg.lon, cfg.dateFrom, cfg.dateTo);
 const cache = await db.loadWeather();
 const cached = cache[key];
@@ -339,7 +350,7 @@ if (!ready) return;
 const t = window.setTimeout(() => { void loadWeather(); }, 450);
 return () => window.clearTimeout(t);
 }, [ready, tripKey, loadWeather]);
-const refreshWeather = useCallback(() => { void loadWeather(); }, [loadWeather]);
+const refreshWeather = useCallback((override?: TripConfig) => { void loadWeather(override); }, [loadWeather]);
 /* ── вещи ── */
 const snapshotOf = useCallback((id: string): Draft[] => {
 const item = derived.items.find((i) => i.id === id);
@@ -492,8 +503,9 @@ setMeId(id);
 const u = derived.users.find((x) => x.id === id);
 pushToast('Вы — ' + (u?.name ?? 'участник'), 'info');
 }, [derived.users, pushToast]);
+/* immediate: true — событие сразу пишется в базу и улетает в GitHub, фоновая синхронизация его не затрёт. */
 const setTripConfig: Ctx['setTripConfig'] = useCallback((patch) => {
-emit([{ action: 'trip/set', payload: { patch } }]);
+emit([{ action: 'trip/set', payload: { patch } }], { immediate: true });
 }, [emit]);
 /* ── завершение поездки + компакция ── */
 const finishTrip: Ctx['finishTrip'] = useCallback(async (title, comment) => {
@@ -647,14 +659,14 @@ setViews((list) => [...list, view]);
 pushToast('Вид «' + view.name + '» сохранён', 'success');
 }, [pushToast]);
 const deleteView = useCallback((id: string) => setViews((list) => list.filter((v) => v.id !== id)), []);
-/* ── конфетти при 100 % ── */
+/* ── конфетти при 100 %: парусник вместо рюкзака ── */
 const taken = derived.items.filter((i) => i.toTake);
 const packedCount = taken.filter((i) => i.packed).length;
 const done = taken.length > 0 && packedCount === taken.length;
 useEffect(() => {
 if (done && !prevDone.current) {
 burst(confettiHost.current);
-pushToast('🎒 Всё собрано! ' + (derived.trip.destination || 'Маршрут').split(',')[0] + ' ждёт.', 'success');
+pushToast('⛵ Всё собрано! ' + (derived.trip.destination || 'Маршрут').split(',')[0] + ' ждёт.', 'success');
 }
 prevDone.current = done;
 }, [done, derived.trip.destination, pushToast]);
