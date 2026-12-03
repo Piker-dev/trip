@@ -1,32 +1,19 @@
-<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
-  <rect width="512" height="512" fill="#1c4532"/>
-  
-  <!-- Палатка (слева) -->
-  <g stroke="#f0f9ff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <!-- Треугольник палатки -->
-    <path d="M 110 360 L 180 180 L 250 360 Z"/>
-    <!-- Перекрещенные стойки -->
-    <line x1="165" y1="155" x2="195" y2="185"/>
-    <line x1="195" y1="155" x2="165" y2="185"/>
-  </g>
-  <!-- Вход в палатку -->
-  <path d="M 160 360 L 180 280 L 200 360 Z" fill="#0f291e"/>
-  
-  <!-- Котелок на треноге (справа) -->
-  <g stroke="#f0f9ff" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <!-- Тренога -->
-    <line x1="290" y1="380" x2="340" y2="260"/>
-    <line x1="390" y1="380" x2="340" y2="260"/>
-    <line x1="340" y1="380" x2="340" y2="220"/>
-    <!-- Котелок -->
-    <circle cx="340" cy="260" r="45"/>
-    <!-- Дужка -->
-    <path d="M 310 230 Q 340 200, 370 230"/>
-  </g>
-  
-  <!-- Огонь под котелком -->
-  <g stroke="#f0f9ff" stroke-width="26" stroke-linecap="round" fill="none">
-    <path d="M 325 340 Q 332 320, 335 335"/>
-    <path d="M 345 340 Q 352 320, 355 335"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+<rect width="64" height="64" fill="#1c4532"/>
+<path d="M24 31 17.5 51h13Z" fill="#0d2b1d"/>
+<g fill="none" stroke="#f6f2e8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M24 18 8.5 51h31Z"/>
+</g>
+<g fill="none" stroke="#f6f2e8" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round">
+<path d="m19.5 7 9 10"/>
+<path d="M28.5 7l-9 10"/>
+<path d="M50 12 41 51"/>
+<path d="m50 12 9 39"/>
+<path d="M50 12v6.5"/>
+</g>
+<g fill="#f59e0b">
+<path d="M44.9 47 47.8 35.5 49.6 47Z"/>
+<path d="M50.4 47 52.2 35.5 55.1 47Z"/>
+</g>
+<circle cx="50" cy="24" r="6.5" fill="#f6f2e8"/>
 </svg>

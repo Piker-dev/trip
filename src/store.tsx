@@ -223,7 +223,29 @@ inviteGreeted.current = true;
 pushToast('Семейный доступ подключён! Выберите или создайте профиль', 'success');
 openSheet({ type: 'profile' });
 }, [ready, openSheet, pushToast]);
-/* ── синхронизация ── */
+/* ── синхронизация: строго два шага ── */
+/* Шаг 1 (flushQueue): принудительно дожидаемся полной выгрузки всех несохранённых
+локальных событий из очереди в папку events/ репозитория. */
+const flushQueue = useCallback(async (cfg: GitHubConfig) => {
+const pendingEvents = [...queueRef.current];
+for (const ev of pendingEvents) {
+await putFile(cfg, eventFileName(ev), JSON.stringify(ev, null, 2), undefined, 'В дорогу: ' + ev.action);
+queueRef.current = queueRef.current.filter((x) => x.id !== ev.id);
+setQueue((cur) => cur.filter((x) => x.id !== ev.id));
+setRemote((cur) => dedupe([...cur, ev]));
+void db.saveQueue(queueRef.current);
+}
+}, []);
+/* Шаг 2 (pullRemote): скачиваем из events/ все файлы событий — свои и других участников,
+плюс catalog.json / users.json / history.json — и возвращаем снимок для применения. */
+const pullRemote = useCallback(async (cfg: GitHubConfig) => {
+const snap = await readRepo(cfg, httpRef.current, eventCacheRef.current);
+httpRef.current = snap.http;
+eventCacheRef.current = snap.eventCache;
+void db.saveHttp(snap.http);
+void db.saveEventCache(snap.eventCache);
+return snap;
+}, []);
 const syncNow = useCallback(async () => {
 const cfg = ghRef.current;
 if (!cfg) { setSync((s) => ({ ...s, phase: 'local' })); return; }
@@ -244,16 +266,10 @@ eventCacheRef.current = {};
 setQueue([]);
 setRemote([]);
 }
-for (const ev of [...queueRef.current]) {
-await putFile(cfg, eventFileName(ev), JSON.stringify(ev, null, 2), undefined, 'В дорогу: ' + ev.action);
-setQueue((cur) => cur.filter((x) => x.id !== ev.id));
-setRemote((cur) => dedupe([...cur, ev]));
-}
-const snap = await readRepo(cfg, httpRef.current, eventCacheRef.current);
-httpRef.current = snap.http;
-eventCacheRef.current = snap.eventCache;
-void db.saveHttp(snap.http);
-void db.saveEventCache(snap.eventCache);
+/* 1) сначала полностью выгружаем локальную очередь в events/ */
+await flushQueue(cfg);
+/* 2) сразу после этого скачиваем все события семьи, применяем и обновляем экран */
+const snap = await pullRemote(cfg);
 if (!snap.hasCatalog) {
 setSync((s) => ({ ...s, phase: 'idle', needsInit: true, repoLabel: cfg.owner + '/' + cfg.repo }));
 } else {
@@ -270,10 +286,11 @@ setSync((s) => ({ ...s, phase: 'error', error: message }));
 } finally {
 syncingRef.current = false;
 }
-}, []);
+}, [flushQueue, pullRemote]);
+/* Автоотправка локальной очереди событий в GitHub — через 1500 мс после изменения. */
 const schedulePush = useCallback(() => {
 window.clearTimeout(pushTimer.current);
-pushTimer.current = window.setTimeout(() => { void syncNow(); }, 700);
+pushTimer.current = window.setTimeout(() => { void syncNow(); }, 1500);
 }, [syncNow]);
 const emit = useCallback((drafts: Draft[], opts: EmitOptions = {}) => {
 if (!drafts.length) return;
@@ -659,7 +676,7 @@ setViews((list) => [...list, view]);
 pushToast('Вид «' + view.name + '» сохранён', 'success');
 }, [pushToast]);
 const deleteView = useCallback((id: string) => setViews((list) => list.filter((v) => v.id !== id)), []);
-/* ── конфетти при 100 %: парусник вместо рюкзака ── */
+/* ── конфетти при 100 % ── */
 const taken = derived.items.filter((i) => i.toTake);
 const packedCount = taken.filter((i) => i.packed).length;
 const done = taken.length > 0 && packedCount === taken.length;

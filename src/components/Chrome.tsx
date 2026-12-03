@@ -1,22 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Backpack, CloudOff, Download, Moon, Package, RefreshCw, Settings, Sun, WifiOff } from 'lucide-react';
 import { useApp } from '../store';
-import { flushQueue, pullEvents } from '../api/github';
 import { Avatar, IconBtn, Spinner } from './ui';
-import { ReedLogo } from './FishingIcons';
+import { TentCampIcon } from './FishingIcons';
 import { cx, things } from '../utils/format';
 import { palette } from '../theme';
 import type { Tab } from '../types';
 export function TopBar() {
-  const [syncing, setSyncing] = useState(false);
 const { me, theme, setTheme, openSheet, sync, pending, online, gh, syncNow } = useApp();
 const p = me ? palette(me.color) : null;
+/* Во время ручного обновления (syncNow) иконка кнопки вращается. */
 const syncing = sync.phase === 'syncing';
 return (
 <header className="relative z-30 flex items-center justify-between gap-2 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
 <div className="flex min-w-0 items-center gap-2.5">
 <span className="brand-chip grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-md shadow-pine-600/30">
-<ReedLogo size={21} />
+<TentCampIcon size={21} />
 </span>
 <div className="min-w-0 leading-none">
 <p className="font-display text-[15px] font-bold tracking-tight text-pine-950">В дорогу</p>
@@ -33,7 +32,7 @@ className={cx(
 sync.phase === 'error' ? 'bg-danger-soft text-danger-ink' : gh ? 'bg-pine-100 text-pine-500' : 'bg-paper-100 text-mute-2'
 )}
 >
-{syncing ? <Spinner size={16} /> : !online ? <WifiOff size={16} /> : gh ? <RefreshCw size={16} /> : <CloudOff size={16} />}
+{syncing ? <Spinner size={16} className="animate-spin" /> : !online ? <WifiOff size={16} /> : gh ? <RefreshCw size={16} /> : <CloudOff size={16} />}
 {pending > 0 && (
 <span className="absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-trail-500 px-1 text-[9px] font-bold text-[#1c1917] ring-2 ring-paper-50">
 {pending}

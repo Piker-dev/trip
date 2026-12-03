@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Calendar, ChevronDown, Droplet, MapPin, Pencil, RefreshCw, Search } from 'lucide-react';
+import { Calendar, ChevronDown, Droplet, MapPin, Pencil, RefreshCw } from 'lucide-react';
 import { useApp } from '../store';
 import { MAX_FORECAST_CARDS, geocode, placeLabel, weatherLook } from '../api/weather';
 import type { GeoPlace, TripConfig } from '../types';
 import { Avatar, Icon, Spinner } from './ui';
-import { ReedLogo } from './FishingIcons';
+import { TentCampIcon } from './FishingIcons';
 import { cx, dayLabel, daySpan, fmtRange, fmtTemp, plural, weekday } from '../utils/format';
 const TONE_COLOR: Record<string, string> = {
 sun: '#FFC24D', cloud: '#CBD5E1', rain: '#7DD3FC', snow: '#BAE6FD', storm: '#F9A8D4', fog: '#D6D3D1'
@@ -30,7 +30,7 @@ const climateOnly = weather.days.length > 0 && weather.days.every((d) => d.sourc
 const extra = Math.max(0, days - MAX_FORECAST_CARDS);
 const unassigned = taken.filter((i) => !i.assignedTo).length;
 const value = draft ?? trip.destination;
-/* Debounce 400 мс: геокодинг Open-Meteo по введённому названию. */
+/* Debounce 400 мс: геокодинг Open-Meteo (count=5) по введённому названию. */
 useEffect(() => {
 const q = (draft ?? '').trim();
 if (draft === null || q.length < 2) { setResults([]); setSearchError(null); return; }
@@ -95,10 +95,12 @@ if (maxDay >= 20) hints.push({ icon: 'sun', text: 'Днём до ' + fmtTemp(max
 }
 return (
 <div className="px-4 pt-3">
-<div className="grain topo hero-bg relative overflow-hidden rounded-3xl p-4 text-white shadow-xl shadow-black/25">
+{/* 1.0.3: фиксированный насыщенный тёмно-зелёный градиент в обеих темах —
+белый текст, иконки погоды и карточки дней всегда контрастны. */}
+<div className="grain topo relative overflow-hidden rounded-3xl border border-emerald-900/30 bg-gradient-to-br from-[#1b4332] to-[#0f291e] p-4 text-white shadow-md">
 <div className="glow-a pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full blur-2xl" />
 <div className="glow-b pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full blur-2xl" />
-<ReedLogo size={110} className="pointer-events-none absolute -bottom-6 -right-3 text-white/10" />
+<TentCampIcon size={110} className="pointer-events-none absolute -bottom-6 -right-3 text-white/10" />
 <div className="relative">
 <div className="flex items-start justify-between gap-2">
 <div className="min-w-0">
