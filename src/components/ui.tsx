@@ -12,7 +12,7 @@ import { COLOR_NAMES, palette } from '../theme';
 import { cx } from '../utils/format';
 import { FishingRodIcon, WormIcon } from './FishingIcons';
 type IconComponent = React.ComponentType<{
-size?: number; className?: string; style?: React.CSSProperties; 'aria-hidden'?: boolean | 'true' | 'false';
+size?: string | number; className?: string; style?: React.CSSProperties; 'aria-hidden'?: boolean | 'true' | 'false';
 }>;
 const ICONS: Record<string, IconComponent> = {
 rod: FishingRodIcon, worm: WormIcon, fish: Fish, sailboat: Sailboat,
@@ -25,15 +25,15 @@ sun: Sun, cloudSun: CloudSun, cloud: Cloud, rain: CloudRain, snow: CloudSnow,
 drizzle: CloudDrizzle, storm: CloudLightning, fog: CloudFog, pin: MapPin
 };
 export function Icon({ name, size = 18, className, style }: {
-name: string; size?: number; className?: string; style?: React.CSSProperties;
+name: string; size?: string | number; className?: string; style?: React.CSSProperties;
 }) {
 const C = ICONS[name] ?? Tag;
 return <C size={size} className={className} style={style} aria-hidden="true" />;
 }
-export function Spinner({ size = 16, className }: { size?: number; className?: string }) {
+export function Spinner({ size = 16, className }: { size?: string | number; className?: string }) {
 return <Loader2 size={size} className={cx('animate-spin', className)} aria-hidden="true" />;
 }
-export function Avatar({ user, size = 26, ring }: { user: User; size?: number; ring?: boolean }) {
+export function Avatar({ user, size = 26, ring }: { user: User; size?: string | number; ring?: boolean }) {
 const p = palette(user.color);
 return (
 <span
@@ -42,7 +42,7 @@ style={{
 width: size,
 height: size,
 background: p.fg,
-fontSize: Math.round(size * 0.44),
+fontSize: Math.round(Number(size) * 0.44),
 boxShadow: ring ? '0 0 0 2px ' + p.dot : undefined
 }}
 >

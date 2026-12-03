@@ -1,6 +1,6 @@
 import React from 'react';
 interface FishingIconProps {
-size?: number;
+size?: string | number;
 className?: string;
 style?: React.CSSProperties;
 strokeWidth?: number;
@@ -21,7 +21,7 @@ style,
 /* Удочка с леской и поплавком — линейный стиль Lucide, strokeWidth 2. */
 export function FishingRodIcon({ size = 24, className, style, strokeWidth = 2, ...rest }: FishingIconProps) {
 return (
-<svg {...svgBase(size, className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
+<svg {...svgBase(Number(size), className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
 <path d="M3 21C7 16 12 9 20 3" />
 <circle cx="7.6" cy="17.4" r="1.6" />
 <path d="M20 3v7.3" />
@@ -34,7 +34,7 @@ return (
 /* Червяк — приманка, единый линейный стиль, strokeWidth 2. */
 export function WormIcon({ size = 24, className, style, strokeWidth = 2, ...rest }: FishingIconProps) {
 return (
-<svg {...svgBase(size, className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
+<svg {...svgBase(Number(size), className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
 <path d="M4 17.5C4 14 6 12 9 12h6c2.5 0 4.5-2 4.5-4.5S17.5 3 15 3" />
 <path d="M10.8 10.9v2.2" />
 <path d="M13.2 10.9v2.2" />
@@ -44,7 +44,7 @@ return (
 /* Логотип «В дорогу» 1.0.2: два камыша с початками на берегу слева, волны реки справа. */
 export function ReedLogo({ size = 24, className, style, strokeWidth = 1.8, ...rest }: FishingIconProps) {
 return (
-<svg {...svgBase(size, className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
+<svg {...svgBase(Number(size), className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
 <path d="M7 21C7.2 16.5 7.5 12 7.8 8.5" />
 <path d="M8 7.5L8.2 4.5" strokeWidth={3.4} />
 <path d="M8.3 3.5L8.5 1.8" strokeWidth={1.4} />
