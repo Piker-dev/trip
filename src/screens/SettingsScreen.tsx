@@ -318,7 +318,7 @@ ID — 5-значный номер: первые две цифры — блок 
 </details>
 </section>
 <p className="flex items-center justify-center gap-1.5 pb-2 pt-1 text-[11px] font-semibold text-mute-1">
-PWA 1.1.5 · оффлайн чек-лист для сбора вещей · В дорогу
+PWA 1.1.6 · оффлайн чек-лист для сбора вещей · В дорогу
 </p>
 </div>
 </div>

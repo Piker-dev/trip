@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-Archive, Backpack, CheckCheck, ChevronDown, Filter, Flag, Layers, MapPin, Plus, Sailboat, Tag, UserCheck, UserPlus, Users, X
+Archive, Backpack, CheckCheck, ChevronDown, Filter, Flag, MapPin, Plus, Sailboat, UserCheck, UserPlus, Users, X
 } from 'lucide-react';
 import { useApp } from '../store';
 import { palette } from '../theme';
 import { ActionLink, Avatar, Btn, EmptyState, FilterToggle, HashChip, ProgressTrail, Segmented, SubChip } from '../components/ui';
+import { Layer1Icon, Layer2Icon, Layer3Icon } from '../components/FishingIcons';
 import { PackRow } from '../components/ItemRow';
 import { TripWeather } from '../components/TripWeather';
 import { useFlip } from '../utils/useFlip';
@@ -207,7 +208,7 @@ accent={filter === 'mine' && me ? { background: palette(me.color).bg, color: pal
 {total > 0 && (
 <div className="mt-2 space-y-1.5">
 <div className="flex items-center gap-1.5" role="group" aria-label="Хештеги категорий">
-<Tag size={13} className="shrink-0 text-mute-1" />
+<Layer1Icon size={13} className="shrink-0 text-mute-1" />
 <div className="no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-4">
 {categories.map((c) => {
 const p = palette(c.color);
@@ -220,7 +221,7 @@ count={catCount(c.id)} fg={p.fg} dot={p.dot} onClick={() => toggleCat(c.id)} />
 </div>
 {sub1Options.length > 0 && (
 <div className="flex items-center gap-1.5" role="group" aria-label="Хештеги подкатегории 1">
-<Tag size={13} className="shrink-0 text-pine-400" />
+<Layer2Icon size={13} className="shrink-0 text-pine-400" />
 <div className="no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-4">
 {sub1Options.map((s) => (
 <SubChip key={s} active={tagSub1.includes(s)} label={s} count={sub1Count(s)} onClick={() => toggleSub1(s)} />
@@ -230,7 +231,7 @@ count={catCount(c.id)} fg={p.fg} dot={p.dot} onClick={() => toggleCat(c.id)} />
 )}
 {sub2Options.length > 0 && (
 <div className="flex items-center gap-1.5" role="group" aria-label="Хештеги подкатегории 2">
-<Layers size={13} className="shrink-0 text-pine-400" />
+<Layer3Icon size={13} className="shrink-0 text-pine-400" />
 <div className="no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-4">
 {sub2Options.map((s) => (
 <SubChip key={s} active={tagSub2.includes(s)} label={s} count={sub2Count(s)} onClick={() => toggleSub2(s)} />
@@ -399,7 +400,7 @@ accent={filter === 'mine' && me ? { background: palette(me.color).bg, color: pal
 <div className="mt-2.5 space-y-2.5">
 <div role="group" aria-label="Хештеги категорий">
 <p className="mb-1 flex items-center gap-1.5 px-0.5 text-[10px] font-bold uppercase tracking-wider text-mute-1">
-<Tag size={12} className="shrink-0" />Категории
+<Layer1Icon size={12} className="shrink-0" />Категории
 </p>
 <div className="flex flex-wrap gap-1.5">
 {categories.map((c) => {
@@ -414,7 +415,7 @@ count={catCount(c.id)} fg={p.fg} dot={p.dot} onClick={() => toggleCat(c.id)} />
 {sub1Options.length > 0 && (
 <div role="group" aria-label="Хештеги подкатегории 1">
 <p className="mb-1 flex items-center gap-1.5 px-0.5 text-[10px] font-bold uppercase tracking-wider text-pine-400">
-<Tag size={12} className="shrink-0" />Подкатегория 1
+<Layer2Icon size={12} className="shrink-0" />Подкатегория 1
 </p>
 <div className="flex flex-wrap gap-1.5">
 {sub1Options.map((s) => (
@@ -426,7 +427,7 @@ count={catCount(c.id)} fg={p.fg} dot={p.dot} onClick={() => toggleCat(c.id)} />
 {sub2Options.length > 0 && (
 <div role="group" aria-label="Хештеги подкатегории 2">
 <p className="mb-1 flex items-center gap-1.5 px-0.5 text-[10px] font-bold uppercase tracking-wider text-pine-400">
-<Layers size={12} className="shrink-0" />Подкатегория 2
+<Layer3Icon size={12} className="shrink-0" />Подкатегория 2
 </p>
 <div className="flex flex-wrap gap-1.5">
 {sub2Options.map((s) => (

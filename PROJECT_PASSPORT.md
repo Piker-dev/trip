@@ -1,6 +1,6 @@
 # Паспорт проекта: PWA «В дорогу» (`trip`)
 
-**Текущая стабильная версия:** `1.1.5`  
+**Текущая стабильная версия:** `1.1.6`  
 **Автор и владелец продукта:** `Piker-dev`  
 **Стек:** React 18, TypeScript, Vite, Tailwind CSS, `vite-plugin-pwa`, `idb-keyval` (IndexedDB), `lucide-react`, Open-Meteo API, GitHub REST API.
 
@@ -18,7 +18,7 @@
 
 ---
 
-## 2. Текущий функционал (на версии `1.1.5`)
+## 2. Текущий функционал (на версии `1.1.6`)
 
 1.  **Каталог вещей («Склад»):**
     *   Добавление вещей компактной круглой кнопкой `+`.
@@ -54,7 +54,8 @@
     *   Используются `viewport-fit=cover`, `100dvh`, `pt-[max(0.75rem,env(safe-area-inset-top))]` в шапке и `pb-[max(0.5rem,env(safe-area-inset-bottom))]` в нижней панели.
 5.  **Строгая типизация иконок (`src/components/ui.tsx`, `src/components/FishingIcons.tsx`):**
     *   Все пропсы размеров иконок типизированы как `size?: string | number` и приводятся через `Number(size)`.
-Единый стиль второстепенных действий (`ActionLink` в `src/components/ui.tsx`): все компактные текстовые ссылки-пилюли («Очистить (N)», «Сбросить · N», «Взять все», «Изменить», «Удалить», «Вернуть», «Назначить ответственного», action2 в `EmptyState`) используют только компонент `ActionLink` с классами `inline-flex items-center gap-1 rounded-md border border-pine-600/25 bg-pine-50/70 px-1.5 py-0.5 text-[11px] font-medium text-pine-700 underline decoration-dotted underline-offset-2 transition hover:bg-pine-100/80 active:scale-95 dark:border-pine-400/25 dark:bg-pine-900/30 dark:text-pine-300 dark:hover:bg-pine-900/50`. Цветные бейджи участников под единый стандарт не попадают.
+Единый стиль второстепенных действий (`ActionLink` в `src/components/ui.tsx`): все компактные текстовые ссылки-пилюли («Очистить (N)», «Сбросить · N», «Взять все», «Изменить», «Удалить», «Вернуть», «Назначить ответственного», action2 в `EmptyState`) используют только компонент `ActionLink` с классами `inline-flex items-center gap-1 rounded-md border border-[#183d2c]/25 bg-[#e6efe9] px-1.5 py-0.5 text-[11px] font-medium text-[#183d2c] underline decoration-dotted underline-offset-2 transition hover:bg-[#d8e7de] active:scale-95 dark:border-[#6ee7b7]/35 dark:bg-[#1a3529] dark:text-[#e2f1e8] dark:hover:bg-[#234636]`. Цветные бейджи участников под единый стандарт не попадают.
+Иконки уровней фильтров (`src/components/FishingIcons.tsx`): `Layer1Icon` — основная категория (1-й уровень), `Layer2Icon` — подкатегория 1 (2-й уровень), `Layer3Icon` — подкатегория 2 (3-й уровень). Линейный стиль, `strokeWidth={2}`, `size?: string | number` + `Number(size)`; устанавливаются слева от соответствующих лент фильтров в Каталоге и на Сборах.
 
 6.  **Деплой GitHub Pages (`.github/workflows/deploy.yml`):**
     *   Используются `node-version: 22`, `actions/upload-pages-artifact@v4`, `actions/deploy-pages@v4` и блок `environment: name: github-pages`. Не откатывать на `@v3`!
@@ -76,6 +77,14 @@
 ## 5. Журнал версий (Changelog)
 
 > **Правило для LLM:** При генерации любого нового патча `update-1.0.X.mjs` обязательно допиши блок новой версии сразу под этой строкой в корневом `PROJECT_PASSPORT.md`.
+
+### v1.1.6
+- Страховка от ошибки GitHub `422`: новый `createPrivateRepo()` в `src/api/github.ts` — при `POST /user/repos` со статусом `422` (репозиторий уже существует) не выбрасывает «Проверьте название репозитория», а выполняет `GET /repos/owner/repo` через `verify()` и, если репозиторий доступен, возвращает его и продолжает синхронизацию. В шторке синхронизации добавлена кнопка «Создать закрытый репозиторий», использующая эту страховку.
+- `ActionLink` переведён на прямые неинвертируемые hex-цвета: светлая `bg-[#e6efe9] text-[#183d2c] border-[#183d2c]/25 hover:bg-[#d8e7de]`, тёмная `dark:bg-[#1a3529] dark:text-[#e2f1e8] dark:border-[#6ee7b7]/35 dark:hover:bg-[#234636]`. Текст «Очистить (N)» и «Сбросить · N» читается в обеих темах.
+- Каталог на ПК: кнопка режима массового выделения (`ListChecks`) скрыта на `lg:` (`lg:hidden`) — в Excel-таблице чекбоксы строк и «Выбрать все» всегда доступны; на мобильных кнопка без изменений. Контейнер таблицы получил `pb-24 lg:pb-24`, чтобы последняя строка не перекрывалась плавающими «Очистить» и «+».
+- Серия иконок-слоёв `Layer1Icon` / `Layer2Icon` / `Layer3Icon` (`FishingIcons.tsx`, `strokeWidth={2}`, `Number(size)`) установлена слева от лент: категории → 1-й уровень, подкатегория 1 → 2-й, подкатегория 2 → 3-й (Каталог и Сборы, мобильная и ПК-раскладки).
+- Версия обновлена: `package.json` → `1.1.6`, подвал настроек → `PWA 1.1.6`.
+- Архитектурные инварианты сохранены: `RECENT_WINDOW = 90000` + слияние `localEvents` в `pullRemote`, инлайновый градиент карточки погоды, PNG только через `node:zlib`, `size?: string | number` + `Number(size)`, iOS Safari standalone. `.github/workflows/deploy.yml` не перезаписывался.
 
 ### v1.1.5
 - Единый дизайн-стандарт второстепенных текстовых действий: новый компонент `ActionLink` (`src/components/ui.tsx`) — ссылка-пилюля с заданными классами. Применён к «Очистить (N)», «Сбросить · N» (Каталог и Сборы), «Взять все», «Изменить» / «Удалить» в подкатегориях Настроек, «Вернуть», «Назначить ответственного», `EmptyState.action2` и «Изменить» в `NotePanel`. Цветные бейджи участников не тронуты.

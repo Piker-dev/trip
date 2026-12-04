@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import {
-ArrowDownUp, CheckCheck, ChevronDown, ChevronsDownUp, ChevronsUpDown, Layers,
-ListChecks, MapPin, Plus, Search, Tag, Trash2, X
+ArrowDownUp, CheckCheck, ChevronDown, ChevronsDownUp, ChevronsUpDown,
+ListChecks, MapPin, Plus, Search, Trash2, X
 } from 'lucide-react';
 import { useApp } from '../store';
 import type { CatalogSort, Category } from '../types';
 import { palette } from '../theme';
 import { ActionLink, Btn, Chip, EmptyState, FilterToggle, Icon, IconBtn, LocChip, Select, SubChip } from '../components/ui';
+import { Layer1Icon, Layer2Icon, Layer3Icon } from '../components/FishingIcons';
 import { CatalogRow } from '../components/ItemRow';
 import { CatalogTable } from '../components/CatalogTable';
 import { cx, things } from '../utils/format';
@@ -110,8 +111,8 @@ return (
 </p>
 </div>
 <div className="flex shrink-0 items-center gap-1">
-<IconBtn icon={ListChecks} label={selectMode ? 'Выйти из выбора' : 'Выбрать несколько'} active={selectMode}
-onClick={() => (selectMode ? exitSelect() : setSelectMode(true))} />
+<span className="lg:hidden"><IconBtn icon={ListChecks} label={selectMode ? 'Выйти из выбора' : 'Выбрать несколько'} active={selectMode}
+onClick={() => (selectMode ? exitSelect() : setSelectMode(true))} /></span>
 {groups.length > 1 && (
 <IconBtn icon={allCollapsed ? ChevronsUpDown : ChevronsDownUp} label={allCollapsed ? 'Развернуть все' : 'Свернуть все'} onClick={toggleAll} />
 )}
@@ -161,6 +162,7 @@ className="h-11 w-full rounded-xl border-2 border-paper-200 bg-surface pl-9 pr-9
 )}
 </div>
 <div className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap" role="group" aria-label="Категории">
+<Layer1Icon size={13} className="shrink-0 text-pine-400" />
 <Chip active={category === 'all'} onClick={() => pickCategory('all')} count={items.length} icon="tag">Все</Chip>
 {categories.map((c) => (
 <Chip key={c.id} active={category === c.id} icon={c.icon} count={items.filter((i) => i.category === c.id).length}
@@ -171,7 +173,7 @@ onClick={() => pickCategory(c.id)}>
 </div>
 {sub1Visible.length > 0 && (
 <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 1">
-<Tag size={13} className="shrink-0 text-pine-400" />
+<Layer2Icon size={13} className="shrink-0 text-pine-400" />
 <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap">
 <SubChip active={sub1 === 'all'} label="Все" count={sub1Base.length} onClick={() => setSub1('all')} />
 {sub1Visible.map((s) => (
@@ -182,7 +184,7 @@ onClick={() => pickCategory(c.id)}>
 )}
 {sub2Visible.length > 0 && (
 <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 2">
-<Layers size={13} className="shrink-0 text-pine-400" />
+<Layer3Icon size={13} className="shrink-0 text-pine-400" />
 <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap">
 <SubChip active={sub2 === 'all'} label="Все" count={sub2Base.length} onClick={() => setSub2('all')} />
 {sub2Visible.map((s) => (
@@ -206,7 +208,7 @@ count={items.filter((i) => i.location === l).length} onClick={() => setLocation(
 </div>
 </div>
 </div>
-<div className="hidden px-4 pb-8 pt-3 lg:block">
+<div className="hidden px-4 pb-24 pt-3 lg:block lg:pb-24">
 <CatalogTable
 items={filtered}
 categories={categories}
@@ -301,7 +303,7 @@ onSelect={() => toggleSelect(item.id)}
 <span className="px-1 text-[12px] font-bold text-pine-800">{things(selected.length)}</span>
 <Btn size="sm" onClick={() => { bulkTake(selected, true); exitSelect(); }}>В поездку</Btn>
 <Btn size="sm" variant="soft" onClick={() => { bulkTake(selected, false); exitSelect(); }}>Убрать</Btn>
-<Btn size="sm" variant="soft" icon={Layers} onClick={() => openSheet({ type: 'bulk-category', ids: selected })}>Категория</Btn>
+<Btn size="sm" variant="soft" icon={Layer3Icon} onClick={() => openSheet({ type: 'bulk-category', ids: selected })}>Категория</Btn>
 <Btn size="sm" variant="ghost" icon={Trash2} className="text-danger-ink hover:bg-danger-soft"
 onClick={() => openSheet({
 type: 'confirm',

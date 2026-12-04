@@ -11,6 +11,7 @@ import { ActionLink, Avatar, Btn, ColorPicker, Field, Icon, Input, Row, Sheet, S
 import { cx, fmtAgo, fmtRange, things } from '../utils/format';
 import { LocationChip } from './ItemRow';
 import { InviteSheet } from './InviteSheet';
+import { createPrivateRepo } from '../api/github';
 /* 1.0.8: единая сетка из 42 иконок — для категорий и для мест хранения. */
 function IconGrid({ value, onChange, bg, fg, dot }: {
 value: string; onChange: (k: string) => void; bg: string; fg: string; dot: string;
@@ -804,6 +805,20 @@ setError((e as Error).message);
 setBusy(false);
 }
 };
+/* 1.1.6: создание закрытого репозитория; при 422 (уже существует) — проверка и подключение. */
+const doCreate = async () => {
+setBusy(true);
+setError(null);
+try {
+const cfg = { owner: owner.trim(), repo: repo.trim(), token: token.trim() };
+await createPrivateRepo(cfg, cfg.repo);
+await connect(cfg);
+} catch (e) {
+setError((e as Error).message);
+} finally {
+setBusy(false);
+}
+};
 return (
 <div className="space-y-3.5">
 <Row className="items-start">
@@ -842,6 +857,11 @@ return (
 {busy ? <Spinner size={17} /> : <Github size={17} />}
 {gh ? 'Переподключить' : 'Подключить GitHub'}
 </Btn>
+{!gh && (
+<Btn block variant="outline" icon={FolderGit2} disabled={!valid || busy} onClick={() => void doCreate()}>
+Создать закрытый репозиторий
+</Btn>
+)}
 {gh && (
 <div className="grid grid-cols-2 gap-2">
 <Btn variant="soft" disabled={!online || sync.phase === 'syncing'} onClick={() => void syncNow()}>Обновить сейчас</Btn>

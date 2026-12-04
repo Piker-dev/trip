@@ -120,7 +120,7 @@ boxShadow: on ? '0 0 0 2px rgb(var(--c-paper-50)), 0 0 0 4px ' + p.dot : undefin
 type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
 variant?: 'primary' | 'outline' | 'ghost' | 'danger' | 'soft';
 size?: 'sm' | 'md' | 'lg';
-icon?: LucideIcon;
+icon?: IconComponent;
 block?: boolean;
 };
 export function Btn({ variant = 'primary', size = 'md', icon: I, block, className, children, ...rest }: BtnProps) {
@@ -398,7 +398,7 @@ onClick={onClick}
 title={title}
 disabled={disabled}
 className={cx(
-'inline-flex items-center gap-1 rounded-md border border-pine-600/25 bg-pine-50/70 px-1.5 py-0.5 text-[11px] font-medium text-pine-700 underline decoration-dotted underline-offset-2 transition hover:bg-pine-100/80 active:scale-95 dark:border-pine-400/25 dark:bg-pine-900/30 dark:text-pine-300 dark:hover:bg-pine-900/50',
+'inline-flex items-center gap-1 rounded-md border border-[#183d2c]/25 bg-[#e6efe9] px-1.5 py-0.5 text-[11px] font-medium text-[#183d2c] underline decoration-dotted underline-offset-2 transition hover:bg-[#d8e7de] active:scale-95 dark:border-[#6ee7b7]/35 dark:bg-[#1a3529] dark:text-[#e2f1e8] dark:hover:bg-[#234636]',
 'disabled:cursor-not-allowed disabled:opacity-50',
 className
 )}

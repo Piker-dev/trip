@@ -115,3 +115,32 @@ return (
 </svg>
 );
 }
+/* 1.1.6: серия иконок-слоёв для уровней фильтров:
+Layer1Icon — 1-й уровень (основная категория), Layer2Icon — 2-й (подкатегория 1),
+Layer3Icon — 3-й (подкатегория 2). Линейный стиль Lucide, strokeWidth 2,
+size?: string | number → Number(size). */
+export function Layer1Icon({ size = 24, className, style, strokeWidth = 2, ...rest }: FishingIconProps) {
+return (
+<svg {...svgBase(Number(size), className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
+<path d="M12 3 21 8 12 13 3 8Z" />
+</svg>
+);
+}
+export function Layer2Icon({ size = 24, className, style, strokeWidth = 2, ...rest }: FishingIconProps) {
+return (
+<svg {...svgBase(Number(size), className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
+<path d="M12 2.5 20.5 7 12 11.5 3.5 7Z" />
+<path d="M3.5 12.5 12 17 20.5 12.5" />
+</svg>
+);
+}
+export function Layer3Icon({ size = 24, className, style, strokeWidth = 2, ...rest }: FishingIconProps) {
+return (
+<svg {...svgBase(Number(size), className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
+<path d="M12 2 20 6.5 12 11 4 6.5Z" />
+<path d="M4 11.5 12 16 20 11.5" />
+<path d="M4 16.5 12 21 20 16.5" />
+</svg>
+);
+}
+

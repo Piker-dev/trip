@@ -230,6 +230,31 @@ export async function compactRepo(cfg: GitHubConfig, payload: PendingCompaction)
   const files = await listFolder(cfg, 'events');
   for (const f of files) {
     await deleteFile(cfg, f.path, f.sha, 'В дорогу: очистка применённых событий');
-  }
 }
+}
+/* 1.1.6: страховка от ошибки 422. Если GitHub отвечает «repository already exists»
+на POST /user/repos — не падаем, а проверяем GET /repos/owner/repo (verify) и,
+если репозиторий существует и доступен, возвращаем его и продолжаем синхронизацию. */
+export async function createPrivateRepo(
+cfg: GitHubConfig,
+name: string,
+description = 'В дорогу — данные семьи'
+): Promise<{ fullName: string; isPrivate: boolean; canPush: boolean }> {
+const res = await request(cfg, '/user/repos', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ name, private: true, description, auto_init: false })
+});
+if (res.ok) {
+const json = JSON.parse(await res.text()) as { full_name: string; private: boolean; permissions?: { push?: boolean } };
+return { fullName: json.full_name, isPrivate: json.private, canPush: json.permissions?.push !== false };
+}
+if (res.status === 422) {
+/* Репозиторий с таким именем уже есть у пользователя — проверяем доступность и продолжаем. */
+return await verify({ ...cfg, repo: name });
+}
+const text = await res.text();
+throw new GitHubError(humanError(res.status, text), res.status);
+}
+
 
