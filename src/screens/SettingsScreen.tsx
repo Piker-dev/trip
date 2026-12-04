@@ -73,8 +73,8 @@ const subRow = (level: 1 | 2, name: string) => (
 return (
 <div className="space-y-5 px-4 pt-4">
 <h1 className="font-display text-lg font-bold text-pine-950">Настройки</h1>
-<div className="space-y-5 lg:grid lg:grid-cols-2 lg:gap-5 lg:items-start lg:space-y-0 lg:max-w-5xl">
-<div className="space-y-5">
+{/* 1.1.2: одна компактная вертикальная колонка умеренной ширины на ПК */}
+<div className="space-y-5 lg:max-w-xl">
 <section className="space-y-2">
 <SectionTitle icon={Palette}>Оформление</SectionTitle>
 <div className="rounded-2xl border border-paper-200 bg-surface p-3 shadow-card">
@@ -149,8 +149,6 @@ onConfirm: () => deleteUser(u.id)
 })}
 <Btn block variant="outline" onClick={() => openSheet({ type: 'profile' })}>Создать свой профиль</Btn>
 </section>
-</div>
-<div className="space-y-5">
 <Spoiler icon={Tag} title="Категории вещей" count={categories.length}>
 <div className="space-y-2">
 {shownCategories.map((c) => {
@@ -282,8 +280,7 @@ ID — 5-значный номер: первые две цифры — блок 
 </details>
 </div>
 </section>
-</div>
-</div>
+{/* 1.1.2: спойлер «Как это устроено» и подвал версии — внутри колонки lg:max-w-xl */}
 <section>
 <details className="group rounded-2xl border border-paper-200 bg-surface shadow-card">
 <summary className="flex cursor-pointer select-none items-center gap-1.5 px-3.5 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-pine-500">
@@ -317,8 +314,9 @@ ID — 5-значный номер: первые две цифры — блок 
 </details>
 </section>
 <p className="flex items-center justify-center gap-1.5 pb-2 pt-1 text-[11px] font-semibold text-mute-1">
-В дорогу · PWA 1.1.1 · офлайн-первый семейный чек-лист
+В дорогу · PWA 1.1.2 · офлайн-первый семейный чек-лист
 </p>
+</div>
 </div>
 );
 }

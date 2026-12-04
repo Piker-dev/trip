@@ -218,7 +218,7 @@ cleared ? 'border-ok-mid/40 bg-ok-soft' : 'border-pine-200 bg-pine-50')}>
 )}
 </div>
 </div>
-<div ref={flip.box} className="space-y-2 px-4 pt-3">
+<div ref={flip.box} className="space-y-2.5 px-4 pt-3 lg:max-w-2xl">
 {total === 0 && (
 <EmptyState icon={Backpack} title="Сборы очищены"
 text="Начните новую поездку: загрузите готовый список из архива или отметьте вещи в каталоге."
@@ -241,7 +241,7 @@ filter === 'mine'
 <p data-flip="__hdr" className="px-1 text-[11px] font-bold uppercase tracking-[0.14em] text-pine-500">
 Осталось собрать · {active.length}{hashOn ? ' под фильтр' : ''}
 </p>
-<div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2.5 lg:space-y-0">
+<div className="space-y-2.5">
 {active.map((item, i) => (
 <PackRow key={item.id} item={item} category={categoryOf(item.category)} users={users} index={i}
 noteOpen={noteOpen === item.id}
@@ -264,7 +264,7 @@ className="flex w-full items-center gap-2 px-1 pb-1 pt-3 text-[11px] font-bold u
 <span className="h-px flex-1 bg-paper-300" />
 <ChevronDown size={15} className={cx('transition-transform duration-300', collapsedPacked && '-rotate-90')} />
 </button>
-<div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2.5 lg:space-y-0">
+<div className="space-y-2.5">
 {!collapsedPacked && packedList.map((item, i) => (
 <PackRow key={item.id} item={item} category={categoryOf(item.category)} users={users} index={i}
 noteOpen={noteOpen === item.id}
