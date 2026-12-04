@@ -7,7 +7,7 @@ Toast, ToastKind, Trip, TripConfig, User, WeatherState
 } from './types';
 import { defaultTrip, makeInitial } from './defaults';
 import { takeInviteFromUrl } from './utils/invite';
-import { applyEvents, createEvent, dedupe, eventFileName, sortEvents } from './utils/events';
+import { applyEvents, createEvent, dedupe, eventFileName, nextItemCode, sortEvents } from './utils/events';
 import { db, weatherKey } from './utils/storage';
 import { compactRepo, GitHubError, initRepo, putFile, readRepo, verify } from './api/github';
 import { fetchWeather } from './api/weather';
@@ -88,7 +88,7 @@ if (!ctx) throw new Error('useApp вне AppProvider');
 return ctx;
 };
 const EMPTY_WEATHER: WeatherState = {
-days: [], fetchedAt: 0, label: '', lat: null, lon: null,
+days: [], alerts: [], fetchedAt: 0, label: '', lat: null, lon: null,
 loading: true, error: null, fromCache: false
 };
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -156,15 +156,6 @@ const userOf = useCallback(
 (id: string | null) => (id ? derived.users.find((u) => u.id === id) : undefined),
 [derived.users]
 );
-/* Уникальный цифровой 5-значный номер для новой вещи (10000–99999). */
-const nextCode = useCallback((): string => {
-const used = new Set(derived.items.map((i) => i.code).filter(Boolean) as string[]);
-let code = '';
-do {
-code = String(10000 + Math.floor(Math.random() * 90000));
-} while (used.has(code));
-return code;
-}, [derived.items]);
 /* ── загрузка из IndexedDB ── */
 useEffect(() => {
 let alive = true;
@@ -245,7 +236,7 @@ return () => { Object.values(timers).forEach((t) => window.clearTimeout(t)); };
 /* ── шторки ── */
 const openSheet = useCallback((s: SheetState) => { setSheet(s); setSheetKey((k) => k + 1); }, []);
 const closeSheet = useCallback(() => setSheet(null), []);
-/* ── семейное приглашение: тост + выбор профиля (синхронизация стартует эффектом ниже) ── */
+/* ── семейное приглашение: тост + выбор профиля ── */
 useEffect(() => {
 if (!ready || !inviteRef.current || inviteGreeted.current) return;
 inviteGreeted.current = true;
@@ -253,8 +244,7 @@ pushToast('Семейный доступ подключён! Выберите и
 openSheet({ type: 'profile' });
 }, [ready, openSheet, pushToast]);
 /* ── синхронизация: строго два шага ── */
-/* Шаг 1 (flushQueue): принудительно дожидаемся полной выгрузки всех несохранённых
-локальных событий из очереди в папку events/ репозитория. */
+/* Шаг 1 (flushQueue): принудительно дожидаемся полной выгрузки локальной очереди в events/. */
 const flushQueue = useCallback(async (cfg: GitHubConfig) => {
 const pendingEvents = [...queueRef.current];
 for (const ev of pendingEvents) {
@@ -263,14 +253,11 @@ queueRef.current = queueRef.current.filter((x) => x.id !== ev.id);
 setQueue((cur) => cur.filter((x) => x.id !== ev.id));
 setRemote((cur) => dedupe([...cur, ev]));
 void db.saveQueue(queueRef.current);
-/* Продлеваем защиту на 90 секунд с момента фактической отправки файла. */
 rememberRecent([ev]);
 }
 }, [rememberRecent]);
-/* Шаг 2 (pullRemote): скачиваем из events/ все файлы событий — свои и других участников,
-плюс catalog.json / users.json / history.json. GitHub CDN кэширует список папки
-на 30–60 секунд, поэтому скачанные события ВСЕГДА сливаются с локальной очередью
-и недавними локальными событиями — устаревший ответ кэша не откатывает состояние. */
+/* Шаг 2 (pullRemote): скачиваем все события семьи и ВСЕГДА сливаем их с локальными
+(очередь + недавние за 90 с) — устаревший кэш GitHub CDN не откатывает состояние. */
 const pullRemote = useCallback(async (cfg: GitHubConfig) => {
 const snap = await readRepo(cfg, httpRef.current, eventCacheRef.current);
 httpRef.current = snap.http;
@@ -301,8 +288,6 @@ await compactRepo(cfg, pendingCompaction);
 await db.saveCompaction(null);
 httpRef.current = {};
 eventCacheRef.current = {};
-/* После компакции events/ очищен и каталог уже содержит все изменения —
-список недавних локальных событий тоже обнуляем, чтобы они не «воскресли». */
 queueRef.current = [];
 recentRef.current = [];
 void db.saveRecent([]);
@@ -339,8 +324,6 @@ const emit = useCallback((drafts: Draft[], opts: EmitOptions = {}) => {
 if (!drafts.length) return;
 const author = meId ?? 'local';
 const events = drafts.map((d) => createEvent(author, d));
-/* Синхронно обновляем очередь в памяти и IndexedDB — интерфейс реагирует мгновенно,
-а недавние события защищены от устаревшего списка events/ из кэша GitHub CDN. */
 queueRef.current = [...queueRef.current, ...events];
 setQueue(queueRef.current);
 void db.saveQueue(queueRef.current);
@@ -384,23 +367,24 @@ const cfg = override ?? tripRef.current;
 const key = weatherKey(cfg.lat, cfg.lon, cfg.dateFrom, cfg.dateTo);
 const cache = await db.loadWeather();
 const cached = cache[key];
-if (cached) setWeather({ ...cached, loading: true, error: null, fromCache: true });
+/* Кэш старых версий мог не содержать alerts — нормализуем. */
+if (cached) setWeather({ ...cached, alerts: cached.alerts ?? [], loading: true, error: null, fromCache: true });
 else setWeather((w) => ({ ...w, loading: true, error: null, fromCache: false }));
 const ticket = ++wxTicket.current;
 try {
 const bundle = await fetchWeather(cfg);
 if (ticket !== wxTicket.current) return;
-setWeather({ ...bundle, loading: false, error: null, fromCache: false });
+setWeather({ ...bundle, alerts: bundle.alerts ?? [], loading: false, error: null, fromCache: false });
 const next = { ...(await db.loadWeather()), [key]: bundle };
 await db.saveWeather(Object.fromEntries(Object.entries(next).slice(-12)));
 } catch {
 if (ticket !== wxTicket.current) return;
 if (cached) {
-setWeather({ ...cached, loading: false, error: 'Показан сохранённый прогноз — сети нет.', fromCache: true });
+setWeather({ ...cached, alerts: cached.alerts ?? [], loading: false, error: 'Показан сохранённый прогноз — сети нет.', fromCache: true });
 } else {
 const offline = await fetchWeather({ ...cfg, lat: null, lon: null }).catch(() => null);
 if (offline && ticket === wxTicket.current) {
-setWeather({ ...offline, loading: false, error: 'Прогноз недоступен — климатическая оценка.', fromCache: false });
+setWeather({ ...offline, alerts: offline.alerts ?? [], loading: false, error: 'Прогноз недоступен — климатическая оценка.', fromCache: false });
 } else if (ticket === wxTicket.current) {
 setWeather((w) => ({ ...w, loading: false, error: 'Прогноз недоступен.', fromCache: false }));
 }
@@ -419,12 +403,21 @@ const item = derived.items.find((i) => i.id === id);
 return item ? [{ action: 'item/add', payload: { item } }] : [];
 }, [derived.items]);
 const addItem: Ctx['addItem'] = useCallback((data) => {
-const item: Item = { id: uid(), code: nextCode(), tripsCount: 0, ...data, assignedTo: null, packed: false, packedBy: null };
+/* Номер зависит только от названия: одинаковые вещи получают соседние номера. */
+const item: Item = {
+id: uid(),
+code: nextItemCode(data.name, derived.items),
+tripsCount: 0,
+...data,
+assignedTo: null,
+packed: false,
+packedBy: null
+};
 emit([{ action: 'item/add', payload: { item } }], {
 toast: '«' + item.name + '» добавлена в базу · #' + item.code,
 undo: [{ action: 'item/delete', payload: { id: item.id } }]
 });
-}, [emit, nextCode]);
+}, [derived.items, emit]);
 const updateItem: Ctx['updateItem'] = useCallback((id, patch) => {
 const item = derived.items.find((i) => i.id === id);
 if (!item) return;
@@ -592,7 +585,7 @@ toast: affected ? 'Место удалено · перенесено ' + things(
 kind: 'warn'
 });
 }, [derived.items, emit]);
-/* immediate: true — событие сразу пишется в базу и улетает в GitHub, фоновая синхронизация его не затрёт. */
+/* immediate: true — событие сразу пишется в базу и улетает в GitHub. */
 const setTripConfig: Ctx['setTripConfig'] = useCallback((patch) => {
 emit([{ action: 'trip/set', payload: { patch } }], { immediate: true });
 }, [emit]);
@@ -609,7 +602,7 @@ destination: derived.trip.destination,
 itemIds: taken.map((i) => i.id),
 snapshot: taken.map((i) => ({ id: i.id, name: i.name, category: i.category, location: i.location, note: i.note }))
 };
-/* Статистика: каждая вещь, отмеченная «в поездку», получает +1 к счётчику поездок. */
+/* Статистика: каждая взятая вещь получает +1 к счётчику поездок. */
 const compacted: CatalogFile = {
 items: derived.items.map((i) => ({
 ...i,
@@ -627,8 +620,6 @@ const nextTrips = [trip, ...trips];
 setBase({ catalog: compacted, users: derived.users });
 setRemote([]);
 setQueue([]);
-/* Компакция обнулила events/ и вобрала все изменения в catalog.json —
-очищаем очередь и недавние события, чтобы они не были применены повторно. */
 queueRef.current = [];
 recentRef.current = [];
 void db.saveRecent([]);
@@ -685,6 +676,7 @@ payload: { item: { ...existing, toTake: true, packed: false, packedBy: null, ass
 const catId = derived.categories.some((c) => c.id === snap.category) ? snap.category : derived.categories[0].id;
 const item: Item = {
 id: snap.id || uid(),
+code: nextItemCode(snap.name, derived.items),
 name: snap.name,
 category: catId,
 location: snap.location || 'Дом',

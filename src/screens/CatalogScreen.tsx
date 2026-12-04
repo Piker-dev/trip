@@ -86,7 +86,7 @@ onClick={() => (selectMode ? exitSelect() : setSelectMode(true))} />
 </div>
 </div>
 <div className="sticky top-0 z-20 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-1 backdrop-blur">
-{/* Поиск — отдельная строка на всю ширину: select больше не делит с ним flex-ряд (фикс Firefox). */}
+{/* Поиск — отдельная строка на всю ширину (фикс Firefox). */}
 <div className="relative w-full min-w-0">
 <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute-1" />
 <input
@@ -112,7 +112,7 @@ className="h-11 w-full rounded-xl border-2 border-paper-200 bg-surface pl-9 pr-9
 <option value="category">По категориям</option>
 <option value="name">По названию</option>
 <option value="take">Сначала в поездке</option>
-<option value="location">По месту</option>
+<option value="location">По месту хранения</option>
 <option value="popular">По популярности</option>
 </Select>
 <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-mute-1" />

@@ -4,14 +4,13 @@ export type Tab = 'catalog' | 'pack' | 'settings';
 export interface Category { id: string; name: string; icon: string; color: ColorKey; }
 export interface Item {
 id: string;
-/* Строго цифровой 5-значный номер вещи (10000–99999). Для старых вещей вычисляется из хеша id. */
+/* Цифровой 5-значный номер: 3 цифры — хеш названия, 2 цифры — порядковый суффикс среди одноимённых. */
 code?: string;
 name: string;
 category: string;
 location: string;
 note: string;
 quantity?: number;
-/* Сколько раз вещь брали в поездки (увеличивается при завершении поездки). */
 tripsCount?: number;
 toTake: boolean;
 assignedTo: string | null;
@@ -99,12 +98,34 @@ date: string;
 code: number;
 day: number;
 night: number;
+/* Вероятность осадков, % */
 precip: number;
+/* Фактические осадки за день, мм (из прогноза; для климат-оценки отсутствует) */
+precipMm?: number;
+/* Максимальные порывы ветра за день, м/с */
+gust?: number;
 wind: number;
 source: WeatherSource;
 }
+export type WeatherAlertKind = 'rain' | 'snow' | 'storm' | 'gust';
+/* Конкретный интервал непогоды по часам: «14 дек, 12:00–15:00 — дождь». */
+export interface WeatherAlert {
+id: string;
+date: string;
+from: string;
+to: string;
+start: number;
+end: number;
+kinds: WeatherAlertKind[];
+tone: 'rain' | 'snow' | 'storm' | 'gust';
+icon: string;
+label: string;
+precipMm: number;
+gust: number;
+}
 export interface WeatherBundle {
 days: DayWeather[];
+alerts: WeatherAlert[];
 fetchedAt: number;
 label: string;
 lat: number | null;

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import {
-Archive, Download, Flag, Github, GripVertical, Moon, Package, Palette, Pencil,
+Archive, ChevronDown, Download, Flag, Github, GripVertical, Moon, Package, Palette, Pencil,
 QrCode, Sun, Tag, Trash2, Upload, Users, Warehouse
 } from 'lucide-react';
 import { useApp } from '../store';
@@ -73,7 +73,7 @@ options={[{ value: 'light', label: 'Светлая тема' }, { value: 'dark',
 </button>
 {gh && (
 <Btn block variant="outline" icon={QrCode} onClick={() => openSheet({ type: 'invite' })}>
-Пригласить семью (Ссылка и QR)
+Пригласить участника (Ссылка и QR)
 </Btn>
 )}
 </section>
@@ -215,29 +215,34 @@ onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) vo
 <summary className="cursor-pointer select-none font-bold text-pine-500">Формат файла</summary>
 <code className="mt-1.5 block break-all rounded-md bg-surface p-2 text-[10px] leading-relaxed text-pine-800">ID;Название;Категория;Место хранения;Количество;Поездок;Комментарий</code>
 <p className="mt-1.5 leading-relaxed">
-ID — постоянный цифровой номер вещи; «Поездок» — сколько раз её брали. Переносы строк и «;» внутри комментария экранируются кавычками.
-При импорте колонки ID, «Поездок» и «Комментарий» сохраняются в карточку; старые файлы без ID тоже читаются.
-Неизвестные категории создаются автоматически. Разделители «;» и «,» понимаются оба.
+ID — цифровой номер вещи: первые 3 цифры зависят только от названия, последние 2 — порядок среди одноимённых.
+Поэтому при сортировке по ID одинаковые вещи всегда стоят рядом, даже если у них разные места хранения.
+Переносы строк и «;» внутри комментария экранируются кавычками. Старые файлы без ID тоже читаются.
 </p>
 </details>
 </div>
 </section>
-<section className="space-y-2">
-<SectionTitle icon={Palette}>Как это устроено</SectionTitle>
-<div className="rounded-2xl border border-paper-200 bg-surface p-3.5 text-xs leading-relaxed text-mute-3 shadow-card">
+{/* 1.0.6: длинный блок «Как это устроено» — сворачиваемый спойлер, закрыт по умолчанию. */}
+<section>
+<details className="group rounded-2xl border border-paper-200 bg-surface shadow-card">
+<summary className="flex cursor-pointer select-none items-center gap-1.5 px-3.5 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-pine-500">
+<Palette size={13} />
+Как это устроено
+<ChevronDown size={15} className="ml-auto text-mute-1 transition-transform duration-300 group-open:rotate-180" />
+</summary>
+<div className="border-t border-paper-200 p-3.5 text-xs leading-relaxed text-mute-3">
 <ul className="space-y-2">
 {[
 'Event sourcing: каждое действие — отдельный файл в events/, общие JSON никто не перезаписывает.',
-'У каждой вещи — постоянный цифровой номер (#13449) и счётчик поездок; сортировка «По популярности» показывает самые ходовые вещи.',
-'Завершение поездки увеличивает счётчик поездок у всех взятых вещей на 1.',
-'Автоотправка изменений — 1.5 секунды. «Обновить» работает в два шага: сначала выгружает локальную очередь в events/, затем скачивает все события семьи.',
+'Номер вещи (#13449) зависит только от названия: одинаковые вещи получают соседние номера и стоят рядом в CSV.',
+'Счётчик поездок растёт при завершении поездки; сортировка «По популярности» показывает самые ходовые вещи.',
+'Автоотправка изменений — 1.5 секунды. «Обновить» работает в два шага: выгрузка очереди в events/, затем скачивание всех событий семьи.',
 'Защита от кэша GitHub CDN: локальные события последних 90 секунд всегда подмешиваются к серверным — галочки не «прыгают» назад.',
-'«Пригласить семью»: ссылка и QR подключают другой телефон к репозиторию за один тап.',
+'Погода: почасовые интервалы дождя, снега, грозы и шквала (от 15 м/с) вместо абстрактных процентов.',
+'«Пригласить участника»: ссылка и QR подключают другой телефон к репозиторию за один тап.',
 '«Куда едем»: одно поле — город из подсказки или Enter, координаты и прогноз сохраняются сразу в базу и GitHub.',
 'Хештеги категорий и мест хранения: «#Гараж» показывает, что забрать именно оттуда, «Взять все» закрывает локацию одним тапом.',
 'Собранное вычёркивается и плавно уходит вниз — наверху только оставшаяся работа.',
-'Заметка раскрывается прямо в строке, в том числе у собранных вещей.',
-'Прогноз Open-Meteo кэшируется: в лесу без связи видно последнюю загруженную погоду.',
 'IndexedDB хранит каталог, историю, прогноз и очередь событий — приложение полностью работает без интернета.',
 'Каждое разрушающее действие можно отменить в уведомлении.'
 ].map((t) => (
@@ -248,9 +253,10 @@ ID — постоянный цифровой номер вещи; «Поездо
 ))}
 </ul>
 </div>
+</details>
 </section>
 <p className="flex items-center justify-center gap-1.5 pb-2 pt-1 text-[11px] font-semibold text-mute-1">
-В дорогу · PWA 1.0.5 · офлайн-первый семейный чек-лист
+В дорогу · PWA 1.0.6 · офлайн-первый семейный чек-лист
 </p>
 </div>
 );

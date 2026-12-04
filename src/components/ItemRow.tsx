@@ -11,6 +11,18 @@ return (
 </span>
 );
 }
+function TripsBadge({ count }: { count: number }) {
+if (count <= 0) return null;
+return (
+<span
+className="rounded-md bg-pine-100 px-1.5 py-0.5 text-[10px] font-bold text-pine-500"
+title={'В поездках: ' + count}
+aria-label={'В поездках: ' + count}
+>
+×{count}
+</span>
+);
+}
 function AssigneeBadge({ item, users, onTap }: { item: Item; users: User[]; onTap: () => void }) {
 const find = (id: string | null) => (id ? users.find((u) => u.id === id) : undefined);
 if (item.packed) {
@@ -86,11 +98,14 @@ item.packed
 <p className={cx('truncate text-[15px] font-semibold leading-tight transition-colors', item.packed ? 'text-pine-400' : 'text-pine-950')}>
 <span className="strike">{item.name}</span>
 </p>
+{/* 1.0.6: номер вещи виден и на «Сборах» — рядом с категорией и местом хранения. */}
 <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 text-[11px] font-medium text-mute-2">
+{item.code && <span className="font-mono text-mute-1">#{item.code}</span>}
 <Icon name={category.icon} size={12} style={{ color: cp.dot }} />
 <span>{category.name}</span>
 <span className="text-paper-400">•</span>
 <LocationChip location={item.location} />
+<TripsBadge count={item.tripsCount ?? 0} />
 {item.note && <NoteChip open={noteOpen} onClick={onNote} />}
 </div>
 </div>
@@ -105,7 +120,6 @@ item: Item; category: Category; index: number; noteOpen: boolean; onNote: () => 
 onEdit: () => void; onToggleTake: () => void; selectMode: boolean; selected: boolean; onSelect: () => void;
 }) {
 const cp = palette(category.color);
-const trips = item.tripsCount ?? 0;
 return (
 <div
 style={{ animationDelay: Math.min(index * 26, 220) + 'ms' }}
@@ -137,19 +151,9 @@ selected ? 'border-pine-600 bg-pine-600 text-white' : 'border-paper-300 bg-surfa
 <p className={cx('truncate text-[15px] font-semibold leading-tight', item.toTake ? 'text-pine-950' : 'text-mute-2')}>{item.name}</p>
 </button>
 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-mute-2">
-{/* Неброский цифровой номер вещи */}
 {item.code && <span className="text-[11px] font-mono text-mute-1">#{item.code}</span>}
 <LocationChip location={item.location} />
-{/* Сколько раз вещь брали в поездки */}
-{trips > 0 && (
-<span
-className="rounded-md bg-pine-100 px-1.5 py-0.5 text-[10px] font-bold text-pine-500"
-title={'В поездках: ' + trips}
-aria-label={'В поездках: ' + trips}
->
-×{trips}
-</span>
-)}
+<TripsBadge count={item.tripsCount ?? 0} />
 {item.note && <NoteChip open={noteOpen} onClick={onNote} />}
 </div>
 </div>

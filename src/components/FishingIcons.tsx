@@ -61,7 +61,7 @@ return (
 </svg>
 );
 }
-/* Логотип 1.0.4 «классическая палатка» — сохранён для совместимости (декор виджета погоды). */
+/* Логотип 1.0.4 «классическая палатка» — сохранён для совместимости. */
 export function TentCampIcon({ size = 24, className, style, strokeWidth = 2, ...rest }: FishingIconProps) {
 return (
 <svg {...svgBase(Number(size), className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
@@ -70,10 +70,7 @@ return (
 </svg>
 );
 }
-/* Главный логотип 1.0.5 «Ретро Роза ветров»:
-четыре длинных основных луча и четыре коротких диагональных; каждый луч разделён
-по оси на светлую и золотую грань (в монохроме — прозрачностью), в центре медальон
-с тёмной точкой. Крупные контрастные грани — читается даже в 20 пикселей. */
+/* Логотип 1.0.5 «Ретро Роза ветров»: 4 длинных луча + 4 диагональных, медальон с точкой. */
 export function CompassRoseIcon({ size = 24, className, style, ...rest }: FishingIconProps) {
 const s = Number(size);
 const angles = [0, 90, 180, 270];
@@ -101,6 +98,20 @@ aria-hidden={rest['aria-hidden'] ?? 'true'}
 ))}
 <path d="M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6Z M12 10.1a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 1 1 0-3.8Z" fill="currentColor" fillRule="evenodd" />
 <circle cx="12" cy="12" r="0.9" fill="currentColor" />
+</svg>
+);
+}
+/* 1.0.6 «Склад»: пирамидка из трёх коробок — две внизу рядом, одна по центру сверху.
+   Линейный стиль Lucide, strokeWidth 2, size?: string | number → Number(size). */
+export function WarehouseBoxesIcon({ size = 24, className, style, strokeWidth = 2, ...rest }: FishingIconProps) {
+return (
+<svg {...svgBase(Number(size), className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
+<rect x="7.75" y="4" width="8.5" height="8" rx="1.2" />
+<path d="M7.75 7.5h8.5" />
+<rect x="2.5" y="13" width="8.5" height="8" rx="1.2" />
+<path d="M2.5 16.5h8.5" />
+<rect x="13" y="13" width="8.5" height="8" rx="1.2" />
+<path d="M13 16.5h8.5" />
 </svg>
 );
 }

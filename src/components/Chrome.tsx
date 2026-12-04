@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Backpack, CloudOff, Download, Moon, Package, RefreshCw, Settings, Sun, WifiOff } from 'lucide-react';
+import type { ComponentType } from 'react';
+import { Backpack, CloudOff, Download, Moon, RefreshCw, Settings, Sun, WifiOff } from 'lucide-react';
 import { useApp } from '../store';
 import { Avatar, IconBtn, Spinner } from './ui';
-import { CompassRoseIcon } from './FishingIcons';
+import { CompassRoseIcon, WarehouseBoxesIcon } from './FishingIcons';
 import { cx, things } from '../utils/format';
 import { palette } from '../theme';
 import type { Tab } from '../types';
+type NavIcon = ComponentType<{ size?: string | number; className?: string }>;
 export function TopBar() {
 const { me, theme, setTheme, openSheet, sync, pending, online, gh, syncNow } = useApp();
 const p = me ? palette(me.color) : null;
@@ -15,7 +17,6 @@ return (
 <header className="relative z-30 flex items-center justify-between gap-2 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
 <div className="flex min-w-0 items-center gap-2.5">
 <span className="brand-chip grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-md shadow-pine-600/30">
-{/* 1.0.5: Ретро Роза ветров */}
 <CompassRoseIcon size={22} />
 </span>
 <div className="min-w-0 leading-none">
@@ -63,8 +64,8 @@ const { tab, setTab, items } = useApp();
 const taken = items.filter((i) => i.toTake);
 const left = taken.filter((i) => !i.packed).length;
 const done = taken.length > 0 && left === 0;
-const tabs: { id: Tab; label: string; icon: typeof Package }[] = [
-{ id: 'catalog', label: 'Каталог', icon: Package },
+const tabs: { id: Tab; label: string; icon: NavIcon }[] = [
+{ id: 'catalog', label: 'Каталог', icon: WarehouseBoxesIcon },
 { id: 'pack', label: 'Сборы', icon: Backpack },
 { id: 'settings', label: 'Настройки', icon: Settings }
 ];

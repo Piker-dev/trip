@@ -14,13 +14,27 @@ export function sortEvents(events: AppEvent[]): AppEvent[] {
 return [...events].sort((a, b) => a.timestamp - b.timestamp || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 const cloneItem = (i: Item): Item => ({ ...i });
-/* Детерминированный 5-значный номер для старых вещей без code: постоянен между запусками. */
-export function codeFromId(id: string): string {
-let h = 5381;
-for (let i = 0; i < id.length; i++) h = ((h * 33) ^ id.charCodeAt(i)) >>> 0;
-return String(10000 + (h % 90000));
-}
 const validCode = (c: string | undefined): c is string => typeof c === 'string' && /^[1-9]\d{4}$/.test(c);
+/* Первые 3 цифры номера — детерминированный хеш ТОЛЬКО нормализованного названия.
+   Место хранения и категория на номер не влияют: одноимённые вещи всегда рядом при сортировке по ID. */
+export function codePrefix(name: string): number {
+const key = String(name ?? '').trim().toLowerCase();
+let h = 5381;
+for (let i = 0; i < key.length; i++) h = ((h * 33) ^ key.charCodeAt(i)) >>> 0;
+return 100 + (h % 900);
+}
+const makeCode = (prefix: number, suffix: number): string => String(prefix) + String(suffix).padStart(2, '0');
+/* Последние 2 цифры — свободный порядковый суффикс (01–99) среди вещей с тем же префиксом. */
+export function nextItemCode(name: string, items: Item[]): string {
+const prefix = codePrefix(name);
+const used = new Set<number>();
+for (const i of items) {
+if (validCode(i.code) && Number(i.code.slice(0, 3)) === prefix) used.add(Number(i.code.slice(3)));
+}
+let suffix = 1;
+while (used.has(suffix) && suffix < 99) suffix++;
+return makeCode(prefix, suffix);
+}
 const addLoc = (list: string[], name: string) => {
 const n = String(name ?? '').trim();
 if (n && !list.some((l) => l.toLowerCase() === n.toLowerCase())) list.push(n);
@@ -166,17 +180,33 @@ if (!categories.length) {
 categories = [{ id: 'misc', name: 'Разное', icon: 'tag', color: 'violet' }];
 items = items.map((i) => ({ ...i, category: 'misc' }));
 }
-/* Мягкая миграция иконок базовых категорий из 1.0.1 (compass → rod, droplet → worm). */
+/* Мягкая миграция иконок базовых категорий (compass → rod, droplet → worm). */
 categories = categories.map((c) =>
 c.id === 'tackle' && c.icon === 'compass' ? { ...c, icon: 'rod' } :
 c.id === 'bait' && c.icon === 'droplet' ? { ...c, icon: 'worm' } : c
 );
-/* У каждой вещи — постоянный цифровой номер и счётчик поездок. */
-items = items.map((i) => ({
+/* Номера вещей: префикс всегда = хеш названия, суффикс — порядок среди одноимённых.
+   Старые номера (в т.ч. из CSV) сохраняют свой суффикс, если он свободен. */
+const taken = new Map<number, Set<number>>();
+const usedSet = (prefix: number): Set<number> => {
+let set = taken.get(prefix);
+if (!set) { set = new Set<number>(); taken.set(prefix, set); }
+return set;
+};
+items = items.map((i) => {
+const prefix = codePrefix(i.name);
+const set = usedSet(prefix);
+const old = validCode(i.code) ? i.code : null;
+const oldSuffix = old ? Number(old.slice(3)) : 0;
+let suffix = oldSuffix >= 1 && oldSuffix <= 99 && !set.has(oldSuffix) ? oldSuffix : 1;
+while (set.has(suffix) && suffix < 99) suffix++;
+set.add(suffix);
+return {
 ...i,
-code: validCode(i.code) ? i.code : codeFromId(i.id),
+code: makeCode(prefix, suffix),
 tripsCount: Math.max(0, Math.round(i.tripsCount ?? 0))
-}));
+};
+});
 items.forEach((i) => addLoc(locations, i.location));
 return { items, categories, users, trip, locations };
 }

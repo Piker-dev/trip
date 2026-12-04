@@ -4,14 +4,16 @@ import { useApp } from '../store';
 import { MAX_FORECAST_CARDS, geocode, placeLabel, weatherLook } from '../api/weather';
 import type { GeoPlace, TripConfig } from '../types';
 import { Avatar, Icon, Spinner } from './ui';
-import { TentCampIcon } from './FishingIcons';
+import { CompassRoseIcon } from './FishingIcons';
 import { cx, dayLabel, daySpan, fmtRange, fmtTemp, plural, weekday } from '../utils/format';
 const TONE_COLOR: Record<string, string> = {
-sun: '#FFC24D', cloud: '#CBD5E1', rain: '#7DD3FC', snow: '#BAE6FD', storm: '#F9A8D4', fog: '#D6D3D1'
+sun: '#FFC24D', cloud: '#CBD5E1', rain: '#7DD3FC', snow: '#BAE6FD', storm: '#F9A8D4', fog: '#D6D3D1', gust: '#E2E8F0'
 };
+const SNOW_CODE = (c: number) => (c >= 71 && c <= 77) || c === 85 || c === 86;
 export function TripWeather({ onSearchThing }: { onSearchThing: (q: string) => void }) {
 const { trip, setTripConfig, weather, refreshWeather, items, users } = useApp();
 const [edit, setEdit] = useState(false);
+const [alertsOpen, setAlertsOpen] = useState(false);
 /* draft === null → показываем сохранённое trip.destination; иначе пользователь редактирует. */
 const [draft, setDraft] = useState<string | null>(null);
 const [results, setResults] = useState<GeoPlace[]>([]);
@@ -22,8 +24,9 @@ const lastQuery = useRef('');
 const commitLock = useRef(false);
 const taken = items.filter((i) => i.toTake);
 const days = daySpan(trip.dateFrom, trip.dateTo);
-const first = weather.days[0];
-const wetDays = weather.days.filter((d) => d.precip >= 50).length;
+const alerts = weather.alerts ?? [];
+const shownAlerts = alertsOpen ? alerts : alerts.slice(0, 3);
+const wetDays = weather.days.filter((d) => d.precip >= 50 || (d.precipMm ?? 0) >= 0.5).length;
 const minNight = weather.days.length ? Math.min(...weather.days.map((d) => d.night)) : 0;
 const maxDay = weather.days.length ? Math.max(...weather.days.map((d) => d.day)) : 0;
 const climateOnly = weather.days.length > 0 && weather.days.every((d) => d.source === 'climate');
@@ -53,7 +56,7 @@ if (!ctrl.signal.aborted) setSearching(false);
 }, 400);
 return () => window.clearTimeout(t);
 }, [draft]);
-/* Единая точка сохранения: база + мгновенная отправка в GitHub (store) + прогноз для новых координат. */
+/* Единая точка сохранения: база + мгновенная отправка в GitHub + прогноз для новых координат. */
 const commit = (patch: Partial<TripConfig>) => {
 abortRef.current?.abort();
 setDraft(null);
@@ -66,7 +69,7 @@ refreshWeather({ ...trip, ...patch });
 const commitPlace = (r: GeoPlace) => {
 commit({ destination: placeLabel(r), lat: r.latitude, lon: r.longitude });
 };
-/* Enter / blur без клика по подсказке: берём первый результат геокодинга для введённого названия. */
+/* Enter / blur без клика по подсказке: берём первый результат геокодинга. */
 const commitTyped = async () => {
 if (draft === null || commitLock.current) return;
 const q = draft.trim();
@@ -90,17 +93,24 @@ commitLock.current = false;
 const hints: { icon: string; text: string; q: string }[] = [];
 if (weather.days.length) {
 if (minNight <= -5) hints.push({ icon: 'snow', text: 'Ночью до ' + fmtTemp(minNight) + ' — тёплые спальники', q: 'спальник' });
-if (wetDays >= 2) hints.push({ icon: 'rain', text: 'Осадки ' + wetDays + ' ' + plural(wetDays, 'день', 'дня', 'дней') + ' — тент и дождевики', q: 'тент' });
+if (alerts.some((a) => a.kinds.includes('storm'))) hints.push({ icon: 'storm', text: 'Гроза по часам — крепите тент', q: 'тент' });
+else if (wetDays > 0 || alerts.some((a) => a.kinds.includes('rain') || a.kinds.includes('snow'))) {
+hints.push({ icon: 'rain', text: 'Осадки по часам — тент и дождевики', q: 'тент' });
+}
+if (alerts.some((a) => a.kinds.includes('gust'))) hints.push({ icon: 'cloud', text: 'Шквал — проверьте растяжки', q: 'колышки' });
 if (maxDay >= 20) hints.push({ icon: 'sun', text: 'Днём до ' + fmtTemp(maxDay) + ' — вода и SPF', q: 'вода' });
 }
 return (
 <div className="px-4 pt-3">
-{/* 1.0.3: фиксированный насыщенный тёмно-зелёный градиент в обеих темах —
-белый текст, иконки погоды и карточки дней всегда контрастны. */}
-<div className="grain topo relative overflow-hidden rounded-3xl border border-emerald-900/30 bg-gradient-to-br from-[#1b4332] to-[#0f291e] p-4 text-white shadow-md">
+{/* 1.0.6: фон карточки задан инлайновым стилем (без hero-bg/topo) — тёмно-зелёный градиент
+   и белый текст гарантированно и в светлой, и в тёмной теме. */}
+<div
+className="grain relative overflow-hidden rounded-3xl border border-emerald-900/30 p-4 shadow-md"
+style={{ background: 'linear-gradient(135deg, #1b4332 0%, #0f291e 100%)', color: '#ffffff' }}
+>
 <div className="glow-a pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full blur-2xl" />
 <div className="glow-b pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full blur-2xl" />
-<TentCampIcon size={110} className="pointer-events-none absolute -bottom-6 -right-3 text-white/10" />
+<CompassRoseIcon size={110} className="pointer-events-none absolute -bottom-6 -right-3 text-white/10" />
 <div className="relative">
 <div className="flex items-start justify-between gap-2">
 <div className="min-w-0">
@@ -110,11 +120,10 @@ return (
 </p>
 <h1 className="mt-1 font-display text-lg font-bold leading-tight">{trip.destination || 'Куда дальше?'}</h1>
 </div>
-{first && !weather.loading && (
-<span className="flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1.5 text-[12px] font-bold">
-<Icon name={weatherLook(first.code).icon} size={16} style={{ color: TONE_COLOR[weatherLook(first.code).tone] }} />
-{fmtTemp(first.day)}
-<span className="font-semibold text-white/60">{fmtTemp(first.night)}</span>
+{/* Диапазон температур за все дни поездки, а не только за первый день. */}
+{weather.days.length > 0 && !weather.loading && (
+<span className="max-w-[152px] shrink-0 rounded-2xl bg-white/15 px-2.5 py-1.5 text-right text-[11px] font-bold leading-tight">
+днём до {fmtTemp(maxDay)} · ночью до {fmtTemp(minNight)}
 </span>
 )}
 </div>
@@ -123,14 +132,36 @@ return (
 {fmtRange(trip.dateFrom, trip.dateTo)}
 <span className="text-white/45">•</span>
 {days} {plural(days, 'день', 'дня', 'дней')}
-{wetDays > 0 && (
-<span className="flex items-center gap-1 rounded-full bg-sky-400/25 px-2 py-0.5 text-[10px] font-bold text-sky-100">
-<Droplet size={10} />осадки {wetDays} дн.
-</span>
-)}
 {weather.fromCache && <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white/80">офлайн-кэш</span>}
-{climateOnly && <span className="rounded-full bg-trail-500/25 px-2 py-0.5 text-[10px] font-bold text-trail-300">климат-оценка</span>}
+{climateOnly && <span className="rounded-full bg-trail-500/25 px-2 py-0.5 text-[10px] font-bold text-trail-300">вероятно</span>}
 </p>
+{/* Конкретные предупреждения по часам вместо абстрактных «осадки 1 дн.». */}
+{alerts.length > 0 && (
+<div className="mt-2 rounded-xl border border-white/20 bg-white/10 p-2">
+<p className="flex items-center gap-1.5 px-0.5 text-[10px] font-bold uppercase tracking-wider text-white/75">
+<Icon name={alerts[0].icon} size={12} style={{ color: TONE_COLOR[alerts[0].tone] }} />
+Непогода по часам · {alerts.length} {plural(alerts.length, 'интервал', 'интервала', 'интервалов')}
+</p>
+<div className="mt-1.5 space-y-1">
+{shownAlerts.map((a) => (
+<div key={a.id} className="flex items-start gap-1.5 rounded-lg bg-black/25 px-2 py-1.5 text-[11px] font-semibold leading-snug text-white">
+<Icon name={a.icon} size={12} style={{ color: TONE_COLOR[a.tone] }} className="mt-0.5 shrink-0" />
+<span className="min-w-0 flex-1">{dayLabel(a.date)}, {a.from}–{a.to} — {a.label}</span>
+</div>
+))}
+</div>
+{alerts.length > 3 && (
+<button
+onClick={() => setAlertsOpen((v) => !v)}
+aria-expanded={alertsOpen}
+className="mt-1.5 flex h-7 w-full items-center justify-center gap-1 rounded-lg bg-white/10 text-[11px] font-bold text-white/90 transition hover:bg-white/20 active:scale-[.98]"
+>
+{alertsOpen ? 'Свернуть' : 'Показать все ' + alerts.length}
+<ChevronDown size={12} className={cx('transition-transform duration-300', alertsOpen && 'rotate-180')} />
+</button>
+)}
+</div>
+)}
 <div className="mt-2 flex flex-wrap gap-1.5">
 {users.map((u) => {
 const assigned = taken.filter((i) => i.assignedTo === u.id);
@@ -155,6 +186,10 @@ return (
 ? Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-[108px] w-[74px] shrink-0 animate-pulse rounded-xl bg-white/10" />)
 : weather.days.map((d, i) => {
 const look = weatherLook(d.code);
+const mm = d.precipMm ?? 0;
+/* Только фактические осадки/гроза: вероятность >= 50 % или осадки >= 0.5 мм. */
+const wet = mm >= 0.5 || d.precip >= 50 || d.code >= 95;
+const wetIcon = d.code >= 95 ? 'storm' : SNOW_CODE(d.code) ? 'snow' : 'rain';
 return (
 <div
 key={d.date}
@@ -169,12 +204,13 @@ i === 0 ? 'border-trail-300/70 bg-white/15' : 'border-white/10 bg-white/10'
 <Icon name={look.icon} size={22} style={{ color: TONE_COLOR[look.tone] }} className="my-1.5" />
 <span className="font-display text-[13px] font-bold">{fmtTemp(d.day)}</span>
 <span className="mt-0.5 text-[10px] font-semibold text-white/60">{fmtTemp(d.night)}</span>
-{d.precip >= 30 && (
+{wet && (
 <span className="mt-1 flex items-center gap-0.5 text-[9px] font-bold text-sky-200">
-<Droplet size={9} />{d.precip}%
+<Icon name={wetIcon} size={9} />
+{mm >= 0.1 ? (Math.round(mm * 10) / 10) + ' мм' : 'осадки'}
 </span>
 )}
-{d.source === 'climate' && <span className="mt-0.5 text-[8px] font-bold uppercase text-white/45">оценка</span>}
+{d.source === 'climate' && <span className="mt-0.5 text-[8px] font-bold uppercase text-white/45">вероятно</span>}
 </div>
 );
 })}
@@ -274,7 +310,7 @@ className="h-11 w-full rounded-xl border-2 border-white/20 bg-white/10 px-2.5 te
 </div>
 {hints.length > 0 && (
 <div className="flex flex-wrap gap-1.5">
-{hints.slice(0, 2).map((h) => (
+{hints.slice(0, 3).map((h) => (
 <button key={h.q} onClick={() => onSearchThing(h.q)} className="flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-2 text-[11px] font-bold text-white transition hover:bg-white/20 active:scale-95">
 <Icon name={h.icon} size={13} className="text-trail-300" />
 {h.text}
