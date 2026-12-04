@@ -354,7 +354,7 @@ return (
 <p className="max-w-[260px] text-xs leading-relaxed text-mute-2">{text}</p>
 {action && onAction && <Btn size="sm" className="mt-2 rounded-full" onClick={onAction}>{action}</Btn>}
 {action2 && onAction2 && (
-<button onClick={onAction2} className="text-xs font-bold text-pine-500 underline underline-offset-2">{action2}</button>
+<ActionLink onClick={onAction2}>{action2}</ActionLink>
 )}
 </div>
 );
@@ -382,8 +382,29 @@ return (
 <div className="anim-rise mt-2 flex items-start gap-2 rounded-xl border-l-2 border-trail-500 bg-paper-100 px-3 py-2">
 <Icon name="tag" size={14} className="mt-0.5 shrink-0 text-trail-600" />
 <p className="min-w-0 flex-1 text-xs leading-relaxed text-mute-3">{text}</p>
-{onEdit && <button onClick={onEdit} className="shrink-0 text-[11px] font-bold text-pine-500 underline underline-offset-2">Изменить</button>}
+{onEdit && <ActionLink onClick={onEdit} className="shrink-0">Изменить</ActionLink>}
 </div>
+);
+}
+/* 1.1.5: единый дизайн-стандарт второстепенных текстовых действий — ссылка-пилюля ActionLink.
+Цветные бейджи участников под этот стандарт НЕ попадают. */
+export function ActionLink({ children, onClick, className, title, disabled }: {
+children: React.ReactNode; onClick?: () => void; className?: string; title?: string; disabled?: boolean;
+}) {
+return (
+<button
+type="button"
+onClick={onClick}
+title={title}
+disabled={disabled}
+className={cx(
+'inline-flex items-center gap-1 rounded-md border border-pine-600/25 bg-pine-50/70 px-1.5 py-0.5 text-[11px] font-medium text-pine-700 underline decoration-dotted underline-offset-2 transition hover:bg-pine-100/80 active:scale-95 dark:border-pine-400/25 dark:bg-pine-900/30 dark:text-pine-300 dark:hover:bg-pine-900/50',
+'disabled:cursor-not-allowed disabled:opacity-50',
+className
+)}
+>
+{children}
+</button>
 );
 }
 export function ProgressTrail({ packed, total, done }: { packed: number; total: number; done: boolean }) {

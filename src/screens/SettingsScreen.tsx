@@ -8,7 +8,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useApp } from '../store';
 import type { ThemeMode } from '../types';
 import { palette } from '../theme';
-import { Avatar, Btn, Icon, IconBtn, SectionTitle, Segmented } from '../components/ui';
+import { ActionLink, Avatar, Btn, Icon, IconBtn, SectionTitle, Segmented } from '../components/ui';
 import { cx, fmtAgo, things } from '../utils/format';
 /* 1.0.8: длинные списки убраны в сворачиваемые спойлеры с количеством в заголовке. */
 function Spoiler({ icon: I, title, count, children }: {
@@ -66,8 +66,12 @@ const subRow = (level: 1 | 2, name: string) => (
 <p className="truncate text-[13px] font-bold text-pine-900">{name}</p>
 <p className="text-[10px] font-semibold text-pine-600">{things(subCount(level, name))}</p>
 </div>
-<IconBtn icon={Pencil} label={'Переименовать ' + name} onClick={() => openSheet({ type: 'subcategory', level, name })} />
-<IconBtn icon={Trash2} label={'Удалить ' + name} tone="danger" onClick={() => openSheet({ type: 'subcategory-delete', level, name })} />
+<ActionLink onClick={() => openSheet({ type: 'subcategory', level, name })} title={'Переименовать ' + name}>
+<Pencil size={11} />Изменить
+</ActionLink>
+<ActionLink onClick={() => openSheet({ type: 'subcategory-delete', level, name })} title={'Удалить ' + name}>
+<Trash2 size={11} />Удалить
+</ActionLink>
 </div>
 );
 return (
@@ -314,7 +318,7 @@ ID — 5-значный номер: первые две цифры — блок 
 </details>
 </section>
 <p className="flex items-center justify-center gap-1.5 pb-2 pt-1 text-[11px] font-semibold text-mute-1">
-В дорогу · PWA 1.1.4 · офлайн-первый семейный чек-лист
+PWA 1.1.5 · оффлайн чек-лист для сбора вещей · В дорогу
 </p>
 </div>
 </div>

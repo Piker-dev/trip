@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { RefObject } from 'react';
 import type {
 AppEvent, BaseSnapshot, CatalogFile, Category, ColorKey, Derived, Draft, GitHubConfig,
-HttpCacheEntry, Item, PendingCompaction, SavedView, SheetState, SyncState, Tab, ThemeMode,
+HttpCacheEntry, Item, PendingCompaction, SheetState, SyncState, Tab, ThemeMode,
 Toast, ToastKind, Trip, TripConfig, User, WeatherState
 } from './types';
 import { defaultTrip, makeInitial } from './defaults';
@@ -61,6 +61,7 @@ bulkTake: (ids: string[], value: boolean) => void;
 bulkPack: (ids: string[]) => void;
 bulkDelete: (ids: string[]) => void;
 bulkCategory: (ids: string[], categoryId: string) => void;
+clearAllToTake: () => void;
 addCategory: (data: Omit<Category, 'id'>) => string;
 updateCategory: (id: string, patch: Partial<Omit<Category, 'id'>>) => void;
 deleteCategory: (id: string, moveTo: string | null) => void;
@@ -79,9 +80,6 @@ loadTrip: (trip: Trip) => void;
 deleteTrip: (id: string) => void;
 exportCsv: () => void;
 importCsv: (file: File) => Promise<void>;
-views: SavedView[];
-saveView: (v: Omit<SavedView, 'id'>) => void;
-deleteView: (id: string) => void;
 catalogFiltersOpen: boolean;
 setCatalogFiltersOpen: (v: boolean) => void;
 packFiltersOpen: boolean;
@@ -115,7 +113,6 @@ const [toasts, setToasts] = useState<Toast[]>([]);
 const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
 const [sync, setSync] = useState<SyncState>({ phase: 'local', lastSync: null, error: null, needsInit: false, repoLabel: null });
 const [weather, setWeather] = useState<WeatherState>(EMPTY_WEATHER);
-const [views, setViews] = useState<SavedView[]>([]);
 /* 1.0.9: свёрнутость панелей фильтров хранится в localStorage и переживает перезапуск.
    1.1.3: для новых устройств панели свёрнуты по умолчанию (false); сохранённый выбор пользователя приоритетнее. */
 const [catalogFiltersOpen, setCatalogFiltersOpenState] = useState<boolean>(() => {
@@ -188,9 +185,9 @@ useEffect(() => {
 let alive = true;
 (async () => {
 const seeded = await db.loadSeeded();
-const [b, r, q, t, m, g, http, ev, v, ls, rec] = await Promise.all([
+const [b, r, q, t, m, g, http, ev, ls, rec] = await Promise.all([
 db.loadBase(), db.loadRemote(), db.loadQueue(), db.loadTrips(), db.loadMe(),
-db.loadGitHub(), db.loadHttp(), db.loadEventCache(), db.loadViews(), db.loadLastSync(), db.loadRecent()
+db.loadGitHub(), db.loadHttp(), db.loadEventCache(), db.loadLastSync(), db.loadRecent()
 ]);
 if (!alive) return;
 if (seeded && b) {
@@ -214,7 +211,6 @@ httpRef.current = http;
 eventCacheRef.current = ev;
 }
 const effectiveGh = invite ?? g;
-setViews(v);
 setGh(effectiveGh);
 setSync((s) => ({
 ...s,
@@ -233,7 +229,6 @@ useEffect(() => { if (ready) void db.saveQueue(queue); }, [ready, queue]);
 useEffect(() => { if (ready) void db.saveTrips(trips); }, [ready, trips]);
 useEffect(() => { if (ready) void db.saveMe(meId); }, [ready, meId]);
 useEffect(() => { if (ready) void db.saveGitHub(gh); }, [ready, gh]);
-useEffect(() => { if (ready) void db.saveViews(views); }, [ready, views]);
 /* ── тема ── */
 const setTheme = useCallback((mode: ThemeMode) => { setThemeState(mode); applyTheme(mode); }, []);
 useEffect(() => { applyTheme(theme); }, [theme]);
@@ -511,6 +506,19 @@ toast: value ? 'В поездку: ' + things(ids.length) : 'Убрано из �
 undo: before
 });
 }, [emit, snapshotOf]);
+/* 1.1.5: очистка всего списка поездки — без архивации и без роста tripsCount.
+Событие item/take(false) само сбрасывает packed / packedBy / assignedTo. */
+const clearAllToTake = useCallback(() => {
+const ids = derived.items.filter((i) => i.toTake).map((i) => i.id);
+if (!ids.length) return;
+if (!window.confirm('Снять отметку «В поездку» со всех вещей?')) return;
+const before = ids.flatMap(snapshotOf);
+emit(ids.map((id) => ({ action: 'item/take', payload: { id, toTake: false } }) as Draft), {
+toast: 'Список поездки очищен · ' + things(ids.length),
+kind: 'info',
+undo: before
+});
+}, [derived.items, emit, snapshotOf]);
 const bulkPack: Ctx['bulkPack'] = useCallback((ids) => {
 const author = meId ?? 'local';
 const before = ids.flatMap(snapshotOf);
@@ -827,13 +835,6 @@ await syncNow();
 setSync((s) => ({ ...s, phase: 'error', error: e instanceof GitHubError ? e.message : 'Не удалось инициализировать.' }));
 }
 }, [derived, trips, pushToast, syncNow]);
-/* ── сохранённые виды ── */
-const saveView: Ctx['saveView'] = useCallback((v) => {
-const view: SavedView = { id: uid(), ...v };
-setViews((list) => [...list, view]);
-pushToast('Вид «' + view.name + '» сохранён', 'success');
-}, [pushToast]);
-const deleteView = useCallback((id: string) => setViews((list) => list.filter((v) => v.id !== id)), []);
 /* ── конфетти при 100 % ── */
 const taken = derived.items.filter((i) => i.toTake);
 const packedCount = taken.filter((i) => i.packed).length;
@@ -856,14 +857,13 @@ categoryOf, userOf, locationIconOf,
 online, gh, sync, pending: queue.length, syncNow, connect, disconnect, initRepository,
 weather, refreshWeather, setTripConfig,
 addItem, updateItem, deleteItem, setTake, assign, setPacked,
-bulkTake, bulkPack, bulkDelete, bulkCategory,
+bulkTake, bulkPack, bulkDelete, bulkCategory, clearAllToTake,
 addCategory, updateCategory, deleteCategory, reorderCategories,
 addUser, deleteUser, setMe,
 addLocation, renameLocation, setLocationIcon, deleteLocation,
 renameSubCategory, deleteSubCategory,
 finishTrip, loadTrip, deleteTrip,
 exportCsv, importCsv,
-views, saveView, deleteView,
 catalogFiltersOpen, setCatalogFiltersOpen, packFiltersOpen, setPackFiltersOpen,
 confettiHost
 };

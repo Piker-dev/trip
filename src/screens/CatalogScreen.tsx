@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import {
-ArrowDownUp, Bookmark, CheckCheck, ChevronDown, ChevronsDownUp, ChevronsUpDown, Layers,
+ArrowDownUp, CheckCheck, ChevronDown, ChevronsDownUp, ChevronsUpDown, Layers,
 ListChecks, MapPin, Plus, Search, Tag, Trash2, X
 } from 'lucide-react';
 import { useApp } from '../store';
 import type { CatalogSort, Category } from '../types';
 import { palette } from '../theme';
-import { Btn, Chip, EmptyState, FilterToggle, Icon, IconBtn, LocChip, Select, Sheet, SubChip } from '../components/ui';
+import { ActionLink, Btn, Chip, EmptyState, FilterToggle, Icon, IconBtn, LocChip, Select, SubChip } from '../components/ui';
 import { CatalogRow } from '../components/ItemRow';
 import { CatalogTable } from '../components/CatalogTable';
 import { cx, things } from '../utils/format';
@@ -14,7 +14,7 @@ const uniqSorted = (values: (string | undefined)[]): string[] =>
 [...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b, 'ru'));
 export function CatalogScreen({ query, setQuery }: { query: string; setQuery: (v: string) => void }) {
 const {
-items, categories, locations, locationIconOf, subCategories1, subCategories2, views, saveView, deleteView,
+items, categories, locations, locationIconOf, subCategories1, subCategories2, clearAllToTake,
 setTake, openSheet, bulkTake, bulkDelete,
 catalogFiltersOpen, setCatalogFiltersOpen
 } = useApp();
@@ -29,8 +29,6 @@ const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 const [noteOpen, setNoteOpen] = useState<string | null>(null);
 const [selectMode, setSelectMode] = useState(false);
 const [selected, setSelected] = useState<string[]>([]);
-const [saveOpen, setSaveOpen] = useState(false);
-const [viewName, setViewName] = useState('');
 const baseFiltered = useMemo(() => {
 const q = query.trim().toLowerCase();
 return items.filter((i) => {
@@ -53,6 +51,9 @@ const sub1Base = useMemo(() => baseFiltered.filter((i) => sub2 === 'all' || (i.s
 const sub2Base = useMemo(() => baseFiltered.filter((i) => sub1 === 'all' || (i.subCategory1 ?? '') === sub1), [baseFiltered, sub1]);
 const countSub1 = (v: string) => sub1Base.filter((i) => (i.subCategory1 ?? '') === v).length;
 const countSub2 = (v: string) => sub2Base.filter((i) => (i.subCategory2 ?? '') === v).length;
+/* 1.1.5: чипы подкатегорий с 0 вещей скрыты; активный чип остаётся, чтобы его можно было отжать. */
+const sub1Visible = sub1Options.filter((s) => sub1 === s || countSub1(s) > 0);
+const sub2Visible = sub2Options.filter((s) => sub2 === s || countSub2(s) > 0);
 const sorted = useMemo(() => {
 const catIndex = (id: string) => {
 const i = categories.findIndex((c) => c.id === id);
@@ -76,7 +77,9 @@ return categories
 .filter((g) => g.list.length > 0);
 }, [sorted, sort, categories]);
 const allCollapsed = groups.length > 0 && groups.every((g) => collapsed[g.id]);
-const filtersActive = Boolean(query.trim()) || category !== 'all' || sub1 !== 'all' || sub2 !== 'all' || location !== 'all' || sort !== 'category';
+/* 1.1.5: число активных условий для кнопки «Сбросить · N». */
+const activeFilterCount = (query.trim() ? 1 : 0) + (category !== 'all' ? 1 : 0) + (sub1 !== 'all' ? 1 : 0) + (sub2 !== 'all' ? 1 : 0) + (location !== 'all' ? 1 : 0) + (sort !== 'category' ? 1 : 0);
+const filtersActive = activeFilterCount > 0;
 const takenCount = items.filter((i) => i.toTake).length;
 const toggleGroup = (id: string) => setCollapsed((m) => ({ ...m, [id]: !m[id] }));
 const toggleAll = () => setCollapsed(allCollapsed ? {} : Object.fromEntries(groups.map((g) => [g.id, true])));
@@ -92,24 +95,18 @@ setSub1('all');
 setSub2('all');
 setCollapsed((m) => (id === 'all' ? m : { ...m, [id]: false }));
 };
-const applyView = (id: string) => {
-const v = views.find((x) => x.id === id);
-if (!v) return;
-setQuery(v.query);
-setCategory(v.category);
-setSub1(v.sub1 ?? 'all');
-setSub2(v.sub2 ?? 'all');
-setLocation(v.location);
-setSort(v.sort);
-setCollapsed({});
-};
 return (
 <>
 <div className="flex items-start justify-between gap-2 px-4 pb-2 pt-4">
 <div className="min-w-0">
 <h1 className="font-display text-lg font-bold text-pine-950">База вещей</h1>
-<p className="mt-0.5 text-xs font-semibold text-mute-2">
-{things(items.length)} · категорий: {categories.length} · в поездку: {takenCount}
+<p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold text-mute-2">
+<span>{things(items.length)} · категорий: {categories.length} · в поездку: {takenCount}</span>
+{takenCount > 0 && (
+<ActionLink onClick={clearAllToTake} className="lg:hidden" title="Снять отметку «В поездку» со всех вещей">
+<X size={11} />Очистить ({takenCount})
+</ActionLink>
+)}
 </p>
 </div>
 <div className="flex shrink-0 items-center gap-1">
@@ -157,9 +154,11 @@ className="h-11 w-full rounded-xl border-2 border-paper-200 bg-surface pl-9 pr-9
 </Select>
 <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-mute-1" />
 </div>
-<span className="shrink-0 rounded-full bg-paper-100 px-2.5 py-1 text-[11px] font-bold text-mute-2" aria-label="Найдено вещей">
-{sorted.length}
-</span>
+{filtersActive && (
+<ActionLink onClick={resetFilters} className="shrink-0" title="Сбросить поиск и фильтры">
+<X size={11} />Сбросить · {activeFilterCount}
+</ActionLink>
+)}
 </div>
 <div className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap" role="group" aria-label="Категории">
 <Chip active={category === 'all'} onClick={() => pickCategory('all')} count={items.length} icon="tag">Все</Chip>
@@ -170,23 +169,23 @@ onClick={() => pickCategory(c.id)}>
 </Chip>
 ))}
 </div>
-{sub1Options.length > 0 && (
+{sub1Visible.length > 0 && (
 <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 1">
 <Tag size={13} className="shrink-0 text-pine-400" />
 <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap">
 <SubChip active={sub1 === 'all'} label="Все" count={sub1Base.length} onClick={() => setSub1('all')} />
-{sub1Options.map((s) => (
+{sub1Visible.map((s) => (
 <SubChip key={s} active={sub1 === s} label={s} count={countSub1(s)} onClick={() => setSub1(sub1 === s ? 'all' : s)} />
 ))}
 </div>
 </div>
 )}
-{sub2Options.length > 0 && (
+{sub2Visible.length > 0 && (
 <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 2">
 <Layers size={13} className="shrink-0 text-pine-400" />
 <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap">
 <SubChip active={sub2 === 'all'} label="Все" count={sub2Base.length} onClick={() => setSub2('all')} />
-{sub2Options.map((s) => (
+{sub2Visible.map((s) => (
 <SubChip key={s} active={sub2 === s} label={s} count={countSub2(s)} onClick={() => setSub2(sub2 === s ? 'all' : s)} />
 ))}
 </div>
@@ -204,27 +203,6 @@ count={items.filter((i) => i.location === l).length} onClick={() => setLocation(
 ))}
 </div>
 </div>
-{(views.length > 0 || filtersActive) && (
-<div className="no-scrollbar -mx-4 mt-1.5 flex items-center gap-1.5 overflow-x-auto px-4">
-<Bookmark size={13} className="shrink-0 text-mute-1" />
-{views.map((v) => (
-<span key={v.id} className="flex h-8 shrink-0 items-center gap-1 rounded-full border-2 border-pine-200 bg-pine-50 pl-2.5 pr-1 text-[11px] font-bold text-pine-800">
-<button onClick={() => applyView(v.id)}>{v.name}</button>
-<button onClick={() => deleteView(v.id)} aria-label={'Удалить вид ' + v.name} className="grid h-6 w-6 place-items-center rounded-full text-pine-500 hover:bg-pine-100">
-<X size={11} />
-</button>
-</span>
-))}
-{filtersActive && (
-<button onClick={() => { setViewName(''); setSaveOpen(true); }} className="flex h-8 shrink-0 items-center gap-1 rounded-full border-2 border-dashed border-pine-300 px-2.5 text-[11px] font-bold text-pine-500">
-<Plus size={12} />Сохранить вид
-</button>
-)}
-{filtersActive && (
-<button onClick={resetFilters} className="h-8 shrink-0 rounded-full px-2 text-[11px] font-bold text-mute-2 underline underline-offset-2">Сбросить</button>
-)}
-</div>
-)}
 </div>
 </div>
 </div>
@@ -338,38 +316,22 @@ onConfirm: () => { bulkDelete(selected); exitSelect(); }
 </div>
 )}
 {!selectMode && (
+<div className="absolute right-4 z-30 flex items-center gap-2.5 bottom-[calc(92px_+_env(safe-area-inset-bottom))] lg:bottom-5 lg:right-6">
+{takenCount > 0 && (
+<ActionLink onClick={clearAllToTake} className="hidden lg:inline-flex" title="Снять отметку «В поездку» со всех вещей">
+<X size={11} />Очистить ({takenCount})
+</ActionLink>
+)}
 <button
 onClick={() => openSheet({ type: 'item', presetCategory: category !== 'all' ? category : undefined })}
 aria-label="Добавить вещь"
 title="Добавить вещь"
-className="absolute right-4 z-30 grid h-13 w-13 place-items-center rounded-full bg-pine-700 text-white shadow-xl shadow-black/40 transition hover:bg-pine-600 active:scale-95"
-style={{ bottom: 'calc(92px + env(safe-area-inset-bottom))' }}
+className="grid h-13 w-13 place-items-center rounded-full bg-pine-700 text-white shadow-xl shadow-black/40 transition hover:bg-pine-600 active:scale-95"
 >
 <Plus size={24} strokeWidth={2.5} />
 </button>
-)}
-<Sheet open={saveOpen} onClose={() => setSaveOpen(false)} title="Сохранить вид">
-<div className="space-y-3">
-<p className="text-xs leading-relaxed text-mute-2">
-Сохраним поиск «{query.trim() || '—'}», категорию «{categories.find((c) => c.id === category)?.name ?? 'Все'}»,
-подкатегории «{sub1 === 'all' ? 'Все' : sub1}» / «{sub2 === 'all' ? 'Все' : sub2}»,
-место «{location === 'all' ? 'Везде' : location}» и сортировку.
-</p>
-<input
-autoFocus
-value={viewName}
-onChange={(e) => setViewName(e.target.value)}
-placeholder="Например: Гараж · не в поездке"
-className="h-12 w-full rounded-xl border-2 border-paper-200 bg-surface px-3.5 text-[15px] font-medium text-pine-950 outline-none focus:border-pine-500"
-/>
-<Btn block disabled={!viewName.trim()} onClick={() => {
-saveView({ name: viewName.trim(), query, category, sub1, sub2, location, sort });
-setSaveOpen(false);
-}}>
-Сохранить вид
-</Btn>
 </div>
-</Sheet>
+)}
 </>
 );
 }

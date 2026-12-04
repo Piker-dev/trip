@@ -4,7 +4,7 @@ Archive, Backpack, CheckCheck, ChevronDown, Filter, Flag, Layers, MapPin, Plus, 
 } from 'lucide-react';
 import { useApp } from '../store';
 import { palette } from '../theme';
-import { Avatar, Btn, EmptyState, FilterToggle, HashChip, ProgressTrail, Segmented, SubChip } from '../components/ui';
+import { ActionLink, Avatar, Btn, EmptyState, FilterToggle, HashChip, ProgressTrail, Segmented, SubChip } from '../components/ui';
 import { PackRow } from '../components/ItemRow';
 import { TripWeather } from '../components/TripWeather';
 import { useFlip } from '../utils/useFlip';
@@ -39,6 +39,8 @@ const unassigned = taken.filter((i) => !i.assignedTo).length;
 const activeCats = tagCats.filter((id) => categories.some((c) => c.id === id));
 const hashOn = activeCats.length > 0 || tagSub1.length > 0 || tagSub2.length > 0 || tagLocs.length > 0;
 const filtersActive = filter !== 'all' || hashOn || personFilter !== null;
+/* 1.1.5: число активных условий для кнопки «Сбросить · N». */
+const activeFilterCount = (filter !== 'all' ? 1 : 0) + (personFilter !== null ? 1 : 0) + activeCats.length + tagSub1.length + tagSub2.length + tagLocs.length;
 const catOk = (cat: string) => !activeCats.length || activeCats.includes(cat);
 const sub1Ok = (i: Item) => !tagSub1.length || tagSub1.includes(i.subCategory1 ?? '');
 const sub2Ok = (i: Item) => !tagSub2.length || tagSub2.includes(i.subCategory2 ?? '');
@@ -255,9 +257,9 @@ cleared ? 'border-ok-mid/40 bg-ok-soft' : 'border-pine-200 bg-pine-50')}>
 {tagLabel} · {cleared ? 'всё собрано' : 'собрано ' + packedList.length + ' из ' + shown}
 </p>
 {active.length > 0 && (
-<button onClick={() => bulkPack(active.map((i) => i.id))} className="flex h-7 shrink-0 items-center gap-1 rounded-lg bg-pine-600 px-2 text-[11px] font-bold text-white shadow-sm transition hover:bg-pine-500 active:scale-95">
+<ActionLink onClick={() => bulkPack(active.map((i) => i.id))} className="shrink-0">
 <CheckCheck size={12} />Взять все {active.length}
-</button>
+</ActionLink>
 )}
 <button onClick={clearTags} aria-label="Сбросить хештеги" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-mute-2 transition hover:bg-paper-200 active:scale-90">
 <X size={13} />
@@ -373,9 +375,9 @@ onEditNote={() => openSheet({ type: 'item', id: item.id })} />
 <Filter size={13} />Фильтры
 </p>
 {filtersActive && (
-<button onClick={resetFilters} className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold text-mute-2 underline underline-offset-2 transition hover:bg-paper-100 hover:text-pine-600">
-Сбросить
-</button>
+<ActionLink onClick={resetFilters} className="shrink-0">
+<X size={11} />Сбросить · {activeFilterCount}
+</ActionLink>
 )}
 </div>
 <Segmented<PackFilter>
@@ -454,9 +456,9 @@ cleared ? 'border-ok-mid/40 bg-ok-soft' : 'border-pine-200 bg-pine-50')}>
 {tagLabel} · {cleared ? 'всё собрано' : 'собрано ' + packedList.length + ' из ' + shown}
 </p>
 {active.length > 0 && (
-<button onClick={() => bulkPack(active.map((i) => i.id))} className="flex h-7 shrink-0 items-center gap-1 rounded-lg bg-pine-600 px-2 text-[11px] font-bold text-white shadow-sm transition hover:bg-pine-500 active:scale-95">
+<ActionLink onClick={() => bulkPack(active.map((i) => i.id))} className="shrink-0">
 <CheckCheck size={12} />Взять все {active.length}
-</button>
+</ActionLink>
 )}
 <button onClick={clearTags} aria-label="Сбросить хештеги" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-mute-2 transition hover:bg-paper-200 active:scale-90">
 <X size={13} />

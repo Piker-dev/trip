@@ -7,7 +7,7 @@ Github, KeyRound, Plus, QrCode, Trash2, UserCheck, UserPlus, X
 import { useApp } from '../store';
 import type { ColorKey, SheetState } from '../types';
 import { COLOR_NAMES, DEFAULT_LOCATION_ICON, PICKER_ICONS, palette } from '../theme';
-import { Avatar, Btn, ColorPicker, Field, Icon, Input, Row, Sheet, Spinner, Switch, Textarea } from './ui';
+import { ActionLink, Avatar, Btn, ColorPicker, Field, Icon, Input, Row, Sheet, Spinner, Switch, Textarea } from './ui';
 import { cx, fmtAgo, fmtRange, things } from '../utils/format';
 import { LocationChip } from './ItemRow';
 import { InviteSheet } from './InviteSheet';
@@ -203,9 +203,9 @@ location === l
 <Btn block variant="ghost" icon={Trash2} className="text-danger-ink hover:bg-danger-soft" onClick={() => { deleteItem(initial.id); closeSheet(); }}>
 Удалить вещь
 </Btn>
-<button onClick={() => openSheet({ type: 'assign', id: initial.id })} className="h-10 w-full text-sm font-semibold text-pine-500 underline underline-offset-2">
+<ActionLink onClick={() => openSheet({ type: 'assign', id: initial.id })} className="mx-auto">
 Назначить ответственного
-</button>
+</ActionLink>
 </>
 )}
 </div>
@@ -239,7 +239,7 @@ return (
 <div className="flex items-center gap-2 rounded-xl bg-ok-soft p-3 text-sm font-semibold text-ok-ink">
 <CheckCheck size={18} className="shrink-0 text-ok-mid" />
 <span className="flex-1">Уже в рюкзаке · {users.find((u) => u.id === item.packedBy)?.name ?? 'взято'}</span>
-<button onClick={() => { setPacked(item.id, false); closeSheet(); }} className="text-xs font-bold underline underline-offset-2">Вернуть</button>
+<ActionLink onClick={() => { setPacked(item.id, false); closeSheet(); }}>Вернуть</ActionLink>
 </div>
 )}
 {me && (
