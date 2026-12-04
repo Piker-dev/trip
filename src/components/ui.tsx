@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
-AlertTriangle, Backpack, Bike, BookOpen, Building2, Camera, Car, Check, CheckCheck,
-CheckCircle2, ChevronDown, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain,
-CloudSnow, CloudSun, Compass, Cross, Droplet, Fish, Flag, Flame, Flashlight, Gift, Home,
-Info, Loader2, Luggage, MapPin, Music, PawPrint, Sailboat, Shirt, Smile, Sun, Tag, Tent, Trees,
-Umbrella, Utensils, Warehouse, Wrench, X, Zap
+AlertTriangle, Anchor, Axe, Backpack, BatteryCharging, Bed, Bike, BookOpen, Box, Briefcase,
+Building2, Camera, Car, Check, CheckCheck, CheckCircle2, ChevronDown, Cloud, CloudDrizzle,
+CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Compass, Cross, CupSoda, Droplet,
+Fish, Flag, Flame, Flashlight, Fuel, Gift, Glasses, Hammer, HeartPulse, Home, Info, Key,
+Loader2, Luggage, MapPin, Music, Package, PawPrint, Sailboat, Shield, Shirt, ShoppingBag,
+ShoppingCart, SlidersHorizontal, Smartphone, Smile, Snowflake, Sun, Tag, Tent, Thermometer,
+Trees, Umbrella, Utensils, Warehouse, Watch, Waves, Wrench, X, Zap
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ColorKey, Toast, User } from '../types';
@@ -16,15 +18,22 @@ lucide-react и кастомные SVG-иконки компилируются �
 type IconComponent = React.ComponentType<{
 size?: string | number; className?: string; style?: React.CSSProperties; 'aria-hidden'?: boolean | 'true' | 'false';
 }>;
+/* 1.0.8: универсальный набор иконок — одинаковый для категорий и мест хранения. */
 const ICONS: Record<string, IconComponent> = {
-rod: FishingRodIcon, worm: WormIcon, camp: TentCampIcon, fish: Fish, sailboat: Sailboat,
-tent: Tent, utensils: Utensils, zap: Zap, cross: Cross, shirt: Shirt, backpack: Backpack,
+rod: FishingRodIcon, worm: WormIcon, camp: TentCampIcon,
+tent: Tent, utensils: Utensils, shirt: Shirt, car: Car,
+home: Home, trees: Trees, warehouse: Warehouse, building: Building2, luggage: Luggage,
+cart: ShoppingCart, bag: ShoppingBag, anchor: Anchor, waves: Waves, battery: BatteryCharging,
+phone: Smartphone, axe: Axe, hammer: Hammer, soda: CupSoda, bed: Bed, shield: Shield,
+briefcase: Briefcase, glasses: Glasses, watch: Watch, snowflake: Snowflake, thermometer: Thermometer,
+package: Package, box: Box, fuel: Fuel, compass: Compass, pin: MapPin, key: Key, pulse: HeartPulse,
+fish: Fish, sailboat: Sailboat, backpack: Backpack, zap: Zap, flame: Flame, droplet: Droplet, tag: Tag,
+/* совместимость со старыми ключами категорий */
 paw: PawPrint, book: BookOpen, camera: Camera, bike: Bike, wrench: Wrench, gift: Gift,
-music: Music, flame: Flame, umbrella: Umbrella, compass: Compass, flashlight: Flashlight,
-smile: Smile, droplet: Droplet, tag: Tag,
-home: Home, car: Car, trees: Trees, warehouse: Warehouse, building: Building2, luggage: Luggage,
+music: Music, umbrella: Umbrella, flashlight: Flashlight, smile: Smile, cross: Cross,
+/* погода */
 sun: Sun, cloudSun: CloudSun, cloud: Cloud, rain: CloudRain, snow: CloudSnow,
-drizzle: CloudDrizzle, storm: CloudLightning, fog: CloudFog, pin: MapPin
+drizzle: CloudDrizzle, storm: CloudLightning, fog: CloudFog
 };
 export function Icon({ name, size = 18, className, style }: {
 name: string; size?: string | number; className?: string; style?: React.CSSProperties;
@@ -34,6 +43,33 @@ return <C size={size} className={className} style={style} aria-hidden="true" />;
 }
 export function Spinner({ size = 16, className }: { size?: number; className?: string }) {
 return <Loader2 size={size} className={cx('animate-spin', className)} aria-hidden="true" />;
+}
+/* 1.0.8: компактная кнопка сворачивания фильтров с точкой-индикатором активности. */
+export function FilterToggle({ open, active, onClick, size = 'md', label }: {
+open: boolean; active?: boolean; onClick: () => void; size?: 'sm' | 'md'; label?: string;
+}) {
+const text = label ?? (open ? 'Свернуть фильтры' : 'Показать фильтры');
+return (
+<button
+type="button"
+onClick={onClick}
+aria-expanded={open}
+aria-label={text}
+title={text}
+className={cx(
+'relative grid shrink-0 place-items-center rounded-xl border-2 transition active:scale-90',
+size === 'sm' ? 'h-9 w-9' : 'h-11 w-11',
+open
+? 'border-pine-600 bg-pine-600 text-white shadow-md shadow-pine-600/25'
+: 'border-paper-200 bg-surface text-mute-2 hover:border-pine-300'
+)}
+>
+<SlidersHorizontal size={size === 'sm' ? 15 : 17} />
+{active && (
+<span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-trail-500 ring-2 ring-paper-50" aria-hidden="true" />
+)}
+</button>
+);
 }
 export function Avatar({ user, size = 26, ring }: { user: User; size?: number; ring?: boolean }) {
 const p = palette(user.color);
@@ -147,7 +183,7 @@ active
 </button>
 );
 }
-/* Подкатегории: светло-зелёный хвойный оттенок, без кислотных цветов. */
+/* Подкатегории: светло-зелёный хвойный оттенок. */
 export function SubChip({ active, label, count, onClick }: {
 active: boolean; label: string; count?: number; onClick: () => void;
 }) {

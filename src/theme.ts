@@ -15,20 +15,20 @@ bg: 'rgb(var(--u-' + key + '-soft))',
 fg: 'rgb(var(--u-' + key + '-ink))',
 dot: 'rgb(var(--u-' + key + '-base))'
 });
-export const CATEGORY_ICONS = [
-'rod', 'worm', 'fish', 'sailboat', 'tent', 'utensils',
-'zap', 'cross', 'shirt', 'backpack', 'paw', 'book',
-'camera', 'bike', 'wrench', 'gift', 'music', 'flame',
-'umbrella', 'compass', 'flashlight', 'smile', 'droplet', 'tag'
+/* 1.0.8: единый универсальный пикер из 42 иконок — для категорий И мест хранения.
+Никакой привязки к словам: пользователь сам выбирает иконку, она хранится в данных. */
+export const PICKER_ICONS = [
+'rod', 'worm', 'camp', 'tent', 'utensils', 'shirt', 'car',
+'home', 'trees', 'warehouse', 'building', 'luggage', 'cart', 'bag',
+'anchor', 'waves', 'battery', 'phone', 'axe', 'hammer', 'soda',
+'bed', 'shield', 'briefcase', 'glasses', 'watch', 'snowflake', 'thermometer',
+'package', 'box', 'fuel', 'compass', 'pin', 'key', 'pulse',
+'fish', 'sailboat', 'backpack', 'zap', 'flame', 'droplet', 'tag'
 ];
-export const LOCATION_ICONS: Record<string, string> = {
-'Дом': 'home',
-'Гараж': 'car',
-'Дача': 'trees',
-'Кладовка': 'warehouse',
-'Работа': 'building',
-'Багажник': 'luggage'
-};
+/* Совместимость со старым именем списка иконок категорий. */
+export const CATEGORY_ICONS = PICKER_ICONS;
+/* Иконка места хранения по умолчанию — выбирается пользователем, не по названию. */
+export const DEFAULT_LOCATION_ICON = 'pin';
 export const BASE_LOCATIONS = ['Дом', 'Гараж', 'Дача'];
 export const THEME_META: Record<ThemeMode, string> = { light: '#152D20', dark: '#0E1613' };
 export function applyTheme(mode: ThemeMode): void {

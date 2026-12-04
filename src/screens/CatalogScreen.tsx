@@ -5,26 +5,30 @@ ListChecks, MapPin, Plus, Search, Tag, Trash2, X
 } from 'lucide-react';
 import { useApp } from '../store';
 import type { CatalogSort, Category } from '../types';
-import { LOCATION_ICONS, palette } from '../theme';
-import { Btn, Chip, EmptyState, Icon, IconBtn, LocChip, Select, Sheet, SubChip } from '../components/ui';
+import { palette } from '../theme';
+import { Btn, Chip, EmptyState, FilterToggle, Icon, IconBtn, LocChip, Select, Sheet, SubChip } from '../components/ui';
 import { CatalogRow } from '../components/ItemRow';
 import { cx, things } from '../utils/format';
 const uniqSorted = (values: (string | undefined)[]): string[] =>
 [...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b, 'ru'));
 export function CatalogScreen({ query, setQuery }: { query: string; setQuery: (v: string) => void }) {
-const { items, categories, locations, views, saveView, deleteView, setTake, openSheet, bulkTake, bulkDelete } = useApp();
+const {
+items, categories, locations, locationIconOf, views, saveView, deleteView,
+setTake, openSheet, bulkTake, bulkDelete
+} = useApp();
 const [category, setCategory] = useState('all');
 const [sub1, setSub1] = useState('all');
 const [sub2, setSub2] = useState('all');
 const [location, setLocation] = useState('all');
 const [sort, setSort] = useState<CatalogSort>('category');
+/* 1.0.8: панель фильтров можно свернуть кнопкой рядом с поиском. */
+const [filtersOpen, setFiltersOpen] = useState(true);
 const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 const [noteOpen, setNoteOpen] = useState<string | null>(null);
 const [selectMode, setSelectMode] = useState(false);
 const [selected, setSelected] = useState<string[]>([]);
 const [saveOpen, setSaveOpen] = useState(false);
 const [viewName, setViewName] = useState('');
-/* База без фильтров подкатегорий — от неё считаем счётчики лент. */
 const baseFiltered = useMemo(() => {
 const q = query.trim().toLowerCase();
 return items.filter((i) => {
@@ -40,7 +44,6 @@ const filtered = useMemo(() => baseFiltered.filter((i) =>
 (sub1 === 'all' || (i.subCategory1 ?? '') === sub1) &&
 (sub2 === 'all' || (i.subCategory2 ?? '') === sub2)
 ), [baseFiltered, sub1, sub2]);
-/* Ленты подкатегорий показываем, если в базе (или в выбранной категории) есть значения. */
 const catScoped = useMemo(() => items.filter((i) => category === 'all' || i.category === category), [items, category]);
 const sub1Options = useMemo(() => uniqSorted(catScoped.map((i) => i.subCategory1)), [catScoped]);
 const sub2Options = useMemo(() => uniqSorted(catScoped.map((i) => i.subCategory2)), [catScoped]);
@@ -116,8 +119,9 @@ onClick={() => (selectMode ? exitSelect() : setSelectMode(true))} />
 </div>
 </div>
 <div className="sticky top-0 z-20 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-1 backdrop-blur">
-{/* Поиск — отдельная строка на всю ширину (фикс Firefox). */}
-<div className="relative w-full min-w-0">
+{/* Поиск + компактная кнопка сворачивания фильтров справа. */}
+<div className="flex items-center gap-2">
+<div className="relative min-w-0 flex-1">
 <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-mute-1" />
 <input
 value={query}
@@ -132,7 +136,11 @@ className="h-11 w-full rounded-xl border-2 border-paper-200 bg-surface pl-9 pr-9
 </button>
 )}
 </div>
-{/* Сортировка: порядок пунктов — популярность, поездка, название, категории, место хранения. */}
+<FilterToggle open={filtersOpen} active={filtersActive} onClick={() => setFiltersOpen((v) => !v)} />
+</div>
+{/* Сворачиваемая панель: сортировка + все ленты чипов + сохранённые виды. */}
+<div className={cx('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.22,1,.36,1)]', filtersOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+<div className={cx('overflow-hidden transition-[opacity,visibility] duration-300', filtersOpen ? 'visible opacity-100' : 'invisible opacity-0')}>
 <div className="mt-2 flex min-w-0 items-center gap-2" title="Сортировка списка">
 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-paper-200 bg-surface text-mute-2" aria-hidden="true">
 <ArrowDownUp size={15} />
@@ -151,7 +159,6 @@ className="h-11 w-full rounded-xl border-2 border-paper-200 bg-surface pl-9 pr-9
 {sorted.length}
 </span>
 </div>
-{/* Основные категории — глубокий тёмно-зелёный. */}
 <div className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4" role="group" aria-label="Категории">
 <Chip active={category === 'all'} onClick={() => pickCategory('all')} count={items.length} icon="tag">Все</Chip>
 {categories.map((c) => (
@@ -161,7 +168,6 @@ onClick={() => pickCategory(c.id)}>
 </Chip>
 ))}
 </div>
-{/* Подкатегория 1 — светло-зелёный хвойный оттенок. */}
 {sub1Options.length > 0 && (
 <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 1">
 <Tag size={13} className="shrink-0 text-pine-400" />
@@ -173,7 +179,6 @@ onClick={() => pickCategory(c.id)}>
 </div>
 </div>
 )}
-{/* Подкатегория 2 — та же сдержанная гамма. */}
 {sub2Options.length > 0 && (
 <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 2">
 <Layers size={13} className="shrink-0 text-pine-400" />
@@ -185,13 +190,12 @@ onClick={() => pickCategory(c.id)}>
 </div>
 </div>
 )}
-{/* Места хранения — приглушённый сланцевый тон. */}
 <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Места хранения">
 <MapPin size={13} className="shrink-0 text-mute-1" />
 <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
 <LocChip active={location === 'all'} onClick={() => setLocation('all')} icon="pin">Везде</LocChip>
 {locations.map((l) => (
-<LocChip key={l} active={location === l} icon={LOCATION_ICONS[l] ?? 'pin'}
+<LocChip key={l} active={location === l} icon={locationIconOf(l)}
 count={items.filter((i) => i.location === l).length} onClick={() => setLocation(l)}>
 {l}
 </LocChip>
@@ -220,7 +224,8 @@ count={items.filter((i) => i.location === l).length} onClick={() => setLocation(
 </div>
 )}
 </div>
-{/* pb-24: запас снизу, чтобы плавающая кнопка «+» не перекрывала подсказку. */}
+</div>
+</div>
 <div className="space-y-3 px-4 pb-24 pt-3">
 {selectMode && (
 <div className="anim-rise flex items-center gap-2 rounded-xl border-2 border-pine-300 bg-pine-50 px-3 py-2">

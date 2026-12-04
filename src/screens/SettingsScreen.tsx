@@ -1,17 +1,34 @@
 import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import {
 Archive, ChevronDown, Download, Flag, Github, GripVertical, Layers, Moon, Package, Palette, Pencil,
 QrCode, Sun, Tag, Trash2, Upload, Users, Warehouse
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useApp } from '../store';
 import type { ThemeMode } from '../types';
-import { LOCATION_ICONS, palette } from '../theme';
+import { palette } from '../theme';
 import { Avatar, Btn, Icon, IconBtn, SectionTitle, Segmented } from '../components/ui';
 import { cx, fmtAgo, things } from '../utils/format';
+/* 1.0.8: длинные списки убраны в сворачиваемые спойлеры с количеством в заголовке. */
+function Spoiler({ icon: I, title, count, children }: {
+icon: LucideIcon; title: string; count?: number; children: ReactNode;
+}) {
+return (
+<details className="group rounded-2xl border border-paper-200 bg-surface shadow-card">
+<summary className="flex cursor-pointer select-none items-center gap-1.5 px-3.5 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-pine-500">
+<I size={13} className="shrink-0" />
+<span className="min-w-0 flex-1 truncate">{title}{count !== undefined ? ' · ' + count : ''}</span>
+<ChevronDown size={15} className="ml-auto shrink-0 text-mute-1 transition-transform duration-300 group-open:rotate-180" />
+</summary>
+<div className="space-y-2 border-t border-paper-200 p-3">{children}</div>
+</details>
+);
+}
 export function SettingsScreen() {
 const {
-items, categories, users, me, trips, locations, subCategories1, subCategories2, theme, setTheme,
-gh, sync, pending, online, openSheet, setMe, deleteUser, reorderCategories,
+items, categories, users, me, trips, locations, locationIconOf, subCategories1, subCategories2,
+theme, setTheme, gh, sync, pending, online, openSheet, setMe, deleteUser, reorderCategories,
 exportCsv, importCsv
 } = useApp();
 const fileRef = useRef<HTMLInputElement>(null);
@@ -43,7 +60,7 @@ items.filter((i) => (level === 2 ? i.subCategory2 : i.subCategory1) === name).le
 const subRow = (level: 1 | 2, name: string) => (
 <div key={level + ':' + name} className="flex items-center gap-2 rounded-xl border border-pine-200/80 bg-pine-50/70 p-2">
 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-pine-100 text-pine-600">
-<Icon name={level === 2 ? 'tag' : 'tag'} size={15} />
+<Icon name="tag" size={15} />
 </span>
 <div className="min-w-0 flex-1">
 <p className="truncate text-[13px] font-bold text-pine-900">{name}</p>
@@ -130,10 +147,7 @@ onConfirm: () => deleteUser(u.id)
 })}
 <Btn block variant="outline" onClick={() => openSheet({ type: 'profile' })}>Создать свой профиль</Btn>
 </section>
-<section className="space-y-2">
-<SectionTitle icon={Tag} right={<span className="text-[10px] font-bold text-mute-1">перетащите за ручку</span>}>
-Категории вещей
-</SectionTitle>
+<Spoiler icon={Tag} title="Категории вещей" count={categories.length}>
 <div className="space-y-2">
 {shownCategories.map((c) => {
 const p = palette(c.color);
@@ -143,7 +157,7 @@ return (
 data-cat-id={c.id}
 onDragOver={(e) => { e.preventDefault(); moveDrag(c.id); }}
 onDrop={endDrag}
-className={cx('flex items-center gap-2 rounded-2xl border bg-surface p-2.5 shadow-card transition',
+className={cx('flex items-center gap-2 rounded-2xl border bg-surface p-2.5 transition',
 dragId === c.id ? 'border-pine-500 opacity-70' : 'border-paper-200')}>
 <span
 draggable
@@ -177,20 +191,18 @@ aria-label={'Переместить ' + c.name}
 </div>
 <Btn block variant="outline" onClick={() => openSheet({ type: 'category' })}>Добавить категорию</Btn>
 <p className="px-1 text-[11px] leading-relaxed text-mute-1">
-Новую категорию можно создать и прямо в форме вещи — кнопка «Своя». Удаление переносит вещи в другую категорию, а не теряет их.
-При импорте CSV неизвестные категории создаются автоматически — иконки вы назначаете сами.
+Перетащите за ручку, чтобы изменить порядок. Иконку и цвет вы выбираете сами из 42 универсальных иконок.
+При импорте CSV неизвестные категории создаются автоматически.
 </p>
-</section>
-{/* 1.0.7: компактное управление подкатегориями двух уровней. */}
-<section className="space-y-2">
-<SectionTitle icon={Layers}>Подкатегории</SectionTitle>
+</Spoiler>
+<Spoiler icon={Layers} title="Подкатегории" count={subCategories1.length + subCategories2.length}>
 {subCategories1.length === 0 && subCategories2.length === 0 ? (
 <p className="rounded-xl bg-paper-100 p-3 text-xs leading-relaxed text-mute-2">
 Подкатегорий пока нет. Заполните «Подкатегория 1» и «Подкатегория 2» в карточке вещи —
 например, Снасти / Катушки / Карп. После этого появятся фильтры в Каталоге и на Сборах.
 </p>
 ) : (
-<div className="space-y-2 rounded-2xl border border-paper-200 bg-surface p-3 shadow-card">
+<>
 {subCategories1.length > 0 && (
 <>
 <p className="px-0.5 text-[10px] font-bold uppercase tracking-wider text-mute-1">Уровень 1 · например: Катушки, Стойки</p>
@@ -203,28 +215,27 @@ aria-label={'Переместить ' + c.name}
 <div className="space-y-1.5">{subCategories2.map((s) => subRow(2, s))}</div>
 </>
 )}
-</div>
+</>
 )}
 <p className="px-1 text-[11px] leading-relaxed text-mute-1">
 Переименование обновляет подкатегорию у всех вещей, удаление только очищает это поле —
 сами вещи, категории и места хранения остаются на месте.
 </p>
-</section>
-<section className="space-y-2">
-<SectionTitle icon={Warehouse}>Места хранения</SectionTitle>
+</Spoiler>
+<Spoiler icon={Warehouse} title="Места хранения" count={locations.length}>
 <div className="space-y-2">
 {locations.map((l) => {
 const count = items.filter((i) => i.location === l).length;
 return (
-<div key={l} className="flex items-center gap-2 rounded-2xl border border-paper-200 bg-surface p-2.5 shadow-card">
+<div key={l} className="flex items-center gap-2 rounded-2xl border border-paper-200 bg-surface p-2.5">
 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e6edf0] text-[#2b4c5e] dark:bg-[#1a2a33] dark:text-[#b8cdd9]">
-<Icon name={LOCATION_ICONS[l] ?? 'pin'} size={19} />
+<Icon name={locationIconOf(l)} size={19} />
 </span>
 <div className="min-w-0 flex-1">
 <p className="truncate text-[14px] font-bold text-pine-950">{l}</p>
 <p className="text-[11px] font-semibold text-mute-2">{things(count)} в базе</p>
 </div>
-<IconBtn icon={Pencil} label={'Переименовать ' + l} onClick={() => openSheet({ type: 'location', name: l })} />
+<IconBtn icon={Pencil} label={'Изменить ' + l} onClick={() => openSheet({ type: 'location', name: l })} />
 <IconBtn icon={Trash2} label={'Удалить ' + l} tone="danger" onClick={() => openSheet({ type: 'location-delete', name: l })} />
 </div>
 );
@@ -232,10 +243,10 @@ return (
 </div>
 <Btn block variant="outline" onClick={() => openSheet({ type: 'location' })}>Добавить место</Btn>
 <p className="px-1 text-[11px] leading-relaxed text-mute-1">
-Новое место можно ввести и прямо в карточке вещи. Переименование обновляет место у всех его вещей,
-а удаление переносит вещи в другое место (или «Дом») — ничего не теряется.
+Иконку места вы выбираете сами из 42 вариантов — никакой привязки к названию.
+Переименование обновляет место у всех его вещей, а удаление переносит вещи в другое место.
 </p>
-</section>
+</Spoiler>
 <section className="space-y-2">
 <SectionTitle icon={Archive}>История поездок</SectionTitle>
 <button onClick={() => openSheet({ type: 'archive' })} className="flex w-full items-center gap-3 rounded-2xl border border-paper-200 bg-surface p-3 text-left shadow-card transition active:scale-[.98]">
@@ -259,15 +270,14 @@ onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) vo
 <summary className="cursor-pointer select-none font-bold text-pine-500">Формат файла</summary>
 <code className="mt-1.5 block break-all rounded-md bg-surface p-2 text-[10px] leading-relaxed text-pine-800">ID;Название;Категория;Подкатегория 1;Подкатегория 2;Место хранения;Количество;Поездок;Комментарий</code>
 <p className="mt-1.5 leading-relaxed">
-ID — цифровой номер вещи: первые 3 цифры зависят только от названия, последние 2 — порядок среди одноимённых.
+ID — 5-значный номер: первые две цифры — блок категории, следующие две — хеш названия вещи,
+последняя — порядковый номер дубля. Поэтому вещи одной категории и с похожими названиями стоят рядом.
 Подкатегории читаются из колонок «Подкатегория 1» / «Подкатегория 2» (или sub1 / sub2);
 старые файлы без этих колонок импортируются как раньше.
-Переносы строк и «;» внутри комментария экранируются кавычками, разделители «;» и «,» понимаются оба.
 </p>
 </details>
 </div>
 </section>
-{/* Длинный блок «Как это устроено» — сворачиваемый спойлер, закрыт по умолчанию. */}
 <section>
 <details className="group rounded-2xl border border-paper-200 bg-surface shadow-card">
 <summary className="flex cursor-pointer select-none items-center gap-1.5 px-3.5 py-3 text-[11px] font-bold uppercase tracking-[0.14em] text-pine-500">
@@ -279,16 +289,15 @@ ID — цифровой номер вещи: первые 3 цифры зави�
 <ul className="space-y-2">
 {[
 'Event sourcing: каждое действие — отдельный файл в events/, общие JSON никто не перезаписывает.',
-'Номер вещи (#13449) зависит только от названия: одинаковые вещи получают соседние номера и стоят рядом в CSV.',
-'Две подкатегории на вещь (например: Снасти / Катушки / Карп) — отдельные ленты фильтров в Каталоге и хештеги на Сборах.',
+'Номер вещи (#42151) = блок категории + хеш названия + номер дубля: одна категория — свой блок тысяч.',
+'42 универсальные иконки: одинаковый пикер для категорий и мест хранения, выбор сохраняется в данных.',
+'Фильтры в Каталоге и на Сборах сворачиваются одной кнопкой — точка-индикатор показывает активный фильтр.',
+'Две подкатегории на вещь (Снасти / Катушки / Карп) — отдельные ленты фильтров и хештеги.',
 'Счётчик поездок растёт при завершении поездки; сортировка «По популярности» показывает самые ходовые вещи.',
 'Автоотправка изменений — 1.5 секунды. «Обновить» работает в два шага: выгрузка очереди в events/, затем скачивание всех событий семьи.',
 'Защита от кэша GitHub CDN: локальные события последних 90 секунд всегда подмешиваются к серверным — галочки не «прыгают» назад.',
-'Погода: почасовые интервалы дождя, снега, грозы и шквала (от 15 м/с) и диапазон температур поездки в две строки.',
-'«Пригласить участника»: ссылка и QR подключают другой телефон к репозиторию за один тап.',
-'«Куда едем»: одно поле — город из подсказки или Enter, координаты и прогноз сохраняются сразу в базу и GitHub.',
-'Хештеги категорий, подкатегорий и мест хранения: «#Гараж» показывает, что забрать именно оттуда, «Взять все» закрывает локацию одним тапом.',
-'Собранное вычёркивается и плавно уходит вниз — наверху только оставшаяся работа.',
+'Погода: почасовые интервалы дождя, снега, грозы и шквала (от 15 м/с), диапазон температур в две строки.',
+'iPhone: приложение зафиксировано по границам экрана, шапка ниже чёлки, меню выше Home Indicator.',
 'IndexedDB хранит каталог, историю, прогноз и очередь событий — приложение полностью работает без интернета.',
 'Каждое разрушающее действие можно отменить в уведомлении.'
 ].map((t) => (
@@ -302,7 +311,7 @@ ID — цифровой номер вещи: первые 3 цифры зави�
 </details>
 </section>
 <p className="flex items-center justify-center gap-1.5 pb-2 pt-1 text-[11px] font-semibold text-mute-1">
-В дорогу · PWA 1.0.7 · офлайн-первый семейный чек-лист
+В дорогу · PWA 1.0.8 · офлайн-первый семейный чек-лист
 </p>
 </div>
 );

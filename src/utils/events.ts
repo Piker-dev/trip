@@ -15,30 +15,46 @@ return [...events].sort((a, b) => a.timestamp - b.timestamp || (a.id < b.id ? -1
 }
 const cloneItem = (i: Item): Item => ({ ...i });
 const validCode = (c: string | undefined): c is string => typeof c === 'string' && /^[1-9]\d{4}$/.test(c);
-/* Пустая строка в подкатегории = отсутствие подкатегории. */
 const normSub = (v: unknown): string | undefined => {
 const s = String(v ?? '').trim();
 return s ? s : undefined;
 };
 const uniqSorted = (values: (string | undefined)[]): string[] =>
 [...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b, 'ru'));
-/* Первые 3 цифры номера — детерминированный хеш ТОЛЬКО нормализованного названия. */
-export function codePrefix(name: string): number {
-const key = String(name ?? '').trim().toLowerCase();
+const norm = (s: string): string => String(s ?? '').trim().toLowerCase();
+const hashStr = (s: string): number => {
 let h = 5381;
-for (let i = 0; i < key.length; i++) h = ((h * 33) ^ key.charCodeAt(i)) >>> 0;
-return 100 + (h % 900);
+for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+return h;
+};
+/* 1.0.8: 5-значный ID = блок категории (10–99) + пара вещи (00–99) + дубль (1–9).
+Все вещи одной категории попадают в свой блок тысяч, похожие названия — рядом. */
+export function categoryBlock(categoryName: string): number {
+return 10 + (hashStr(norm(categoryName)) % 90);
 }
-const makeCode = (prefix: number, suffix: number): string => String(prefix) + String(suffix).padStart(2, '0');
-export function nextItemCode(name: string, items: Item[]): string {
-const prefix = codePrefix(name);
-const used = new Set<number>();
-for (const i of items) {
-if (validCode(i.code) && Number(i.code.slice(0, 3)) === prefix) used.add(Number(i.code.slice(3)));
+export function itemPair(itemName: string): number {
+return hashStr(norm(itemName)) % 100;
 }
-let suffix = 1;
-while (used.has(suffix) && suffix < 99) suffix++;
-return makeCode(prefix, suffix);
+const codeBase = (categoryName: string, itemName: string): number =>
+categoryBlock(categoryName) * 1000 + itemPair(itemName) * 10;
+/* Свободный код: сначала дубли 1–9 внутри своей пары, затем ближайший свободный в блоке категории. */
+export function nextItemCode(itemName: string, categoryName: string, items: Item[]): string {
+const used = new Set(items.map((i) => i.code).filter(validCode));
+const base = codeBase(categoryName, itemName);
+for (let d = 1; d <= 9; d++) {
+const c = String(base + d);
+if (!used.has(c)) return c;
+}
+const start = categoryBlock(categoryName) * 1000;
+for (let off = 1; off < 1000; off++) {
+const c = String(start + off);
+if (!used.has(c)) return c;
+}
+for (let n = 10001; n <= 99999; n++) {
+const c = String(n);
+if (!used.has(c)) return c;
+}
+return String(base + 1);
 }
 const addLoc = (list: string[], name: string) => {
 const n = String(name ?? '').trim();
@@ -50,6 +66,7 @@ let categories = base.catalog.categories.map((c) => ({ ...c }));
 const users = base.users.map((u) => ({ ...u }));
 let trip = base.catalog.trip ? { ...base.catalog.trip } : defaultTrip();
 let locations: string[] = [...(base.catalog.locations && base.catalog.locations.length ? base.catalog.locations : BASE_LOCATIONS)];
+let locationIcons: Record<string, string> = { ...(base.catalog.locationIcons ?? {}) };
 if (!locations.some((l) => l.toLowerCase() === 'дом')) locations.unshift('Дом');
 const find = (id: string) => items.find((i) => i.id === id);
 for (const e of sortEvents(dedupe(events))) {
@@ -155,7 +172,9 @@ packedBy: i.packedBy === id ? null : i.packedBy
 break;
 }
 case 'location/add': {
-addLoc(locations, e.payload.name);
+const name = String(e.payload.name ?? '').trim();
+addLoc(locations, name);
+if (e.payload.icon) locationIcons = { ...locationIcons, [name]: e.payload.icon };
 break;
 }
 case 'location/rename': {
@@ -164,7 +183,20 @@ const to = String(e.payload.to ?? '').trim();
 if (!to || from === to) break;
 locations = locations.map((l) => (l === from ? to : l)).filter((l, i, arr) => arr.indexOf(l) === i);
 items = items.map((i) => (i.location === from ? { ...i, location: to } : i));
+if (locationIcons[from]) {
+const next = { ...locationIcons };
+next[to] = next[from];
+delete next[from];
+locationIcons = next;
+}
 addLoc(locations, to);
+break;
+}
+case 'location/icon': {
+const name = String(e.payload.name ?? '').trim();
+if (!name) break;
+addLoc(locations, name);
+locationIcons = { ...locationIcons, [name]: e.payload.icon };
 break;
 }
 case 'location/delete': {
@@ -172,6 +204,11 @@ const name = e.payload.name;
 const target = e.payload.moveTo && e.payload.moveTo !== name ? e.payload.moveTo : 'Дом';
 addLoc(locations, target);
 locations = locations.filter((l) => l !== name);
+if (locationIcons[name]) {
+const next = { ...locationIcons };
+delete next[name];
+locationIcons = next;
+}
 items = items.map((i) => (i.location === name ? { ...i, location: target } : i));
 break;
 }
@@ -208,25 +245,38 @@ categories = categories.map((c) =>
 c.id === 'tackle' && c.icon === 'compass' ? { ...c, icon: 'rod' } :
 c.id === 'bait' && c.icon === 'droplet' ? { ...c, icon: 'worm' } : c
 );
-/* Номера вещей: префикс всегда = хеш названия, суффикс — порядок среди одноимённых.
-   Подкатегории нормализуются: пустая строка превращается в отсутствие значения. */
-const taken = new Map<number, Set<number>>();
-const usedSet = (prefix: number): Set<number> => {
-let set = taken.get(prefix);
-if (!set) { set = new Set<number>(); taken.set(prefix, set); }
-return set;
-};
+/* Номера вещей: блок категории + пара названия + порядковый дубль.
+Старый номер сохраняется, если он уже попадает в нужную пару и свободен. */
+const taken = new Set<string>();
+const catNameOf = (id: string) => categories.find((c) => c.id === id)?.name ?? '';
 items = items.map((i) => {
-const prefix = codePrefix(i.name);
-const set = usedSet(prefix);
+const catName = catNameOf(i.category);
+const block = categoryBlock(catName);
+const pair = itemPair(i.name);
+const baseCode = block * 1000 + pair * 10;
 const old = validCode(i.code) ? i.code : null;
-const oldSuffix = old ? Number(old.slice(3)) : 0;
-let suffix = oldSuffix >= 1 && oldSuffix <= 99 && !set.has(oldSuffix) ? oldSuffix : 1;
-while (set.has(suffix) && suffix < 99) suffix++;
-set.add(suffix);
+let code = '';
+if (old && Number(old.slice(0, 2)) === block && Number(old.slice(2, 4)) === pair && !taken.has(old)) {
+code = old;
+} else {
+for (let d = 1; d <= 9 && !code; d++) {
+const c = String(baseCode + d);
+if (!taken.has(c)) code = c;
+}
+for (let off = 1; off < 1000 && !code; off++) {
+const c = String(block * 1000 + off);
+if (!taken.has(c)) code = c;
+}
+for (let n = 10001; n <= 99999 && !code; n++) {
+const c = String(n);
+if (!taken.has(c)) code = c;
+}
+if (!code) code = String(baseCode + 1);
+}
+taken.add(code);
 return {
 ...i,
-code: makeCode(prefix, suffix),
+code,
 tripsCount: Math.max(0, Math.round(i.tripsCount ?? 0)),
 subCategory1: normSub(i.subCategory1),
 subCategory2: normSub(i.subCategory2)
@@ -239,6 +289,7 @@ categories,
 users,
 trip,
 locations,
+locationIcons,
 subCategories1: uniqSorted(items.map((i) => i.subCategory1)),
 subCategories2: uniqSorted(items.map((i) => i.subCategory2))
 };

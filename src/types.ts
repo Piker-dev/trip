@@ -4,11 +4,10 @@ export type Tab = 'catalog' | 'pack' | 'settings';
 export interface Category { id: string; name: string; icon: string; color: ColorKey; }
 export interface Item {
 id: string;
-/* Цифровой 5-значный номер: 3 цифры — хеш названия, 2 цифры — порядковый суффикс среди одноимённых. */
+/* 5-значный номер: блок категории (10–99) + пара вещи (00–99) + порядковый дубль (1–9). */
 code?: string;
 name: string;
 category: string;
-/* Две дополнительные подкатегории (например: Катушки / Карп). Пустые значения нормализуются. */
 subCategory1?: string;
 subCategory2?: string;
 location: string;
@@ -28,7 +27,13 @@ lon: number | null;
 dateFrom: string;
 dateTo: string;
 }
-export interface CatalogFile { items: Item[]; categories: Category[]; trip?: TripConfig; locations?: string[]; }
+export interface CatalogFile {
+items: Item[];
+categories: Category[];
+trip?: TripConfig;
+locations?: string[];
+locationIcons?: Record<string, string>;
+}
 export interface UsersFile { users: User[]; }
 export interface TripItemSnapshot {
 id: string;
@@ -64,8 +69,9 @@ export type AppEvent = { id: string; timestamp: number; user: string } & (
 | { action: 'category/reorder'; payload: { ids: string[] } }
 | { action: 'user/add'; payload: { user: User } }
 | { action: 'user/delete'; payload: { id: string } }
-| { action: 'location/add'; payload: { name: string } }
+| { action: 'location/add'; payload: { name: string; icon?: string } }
 | { action: 'location/rename'; payload: { from: string; to: string } }
+| { action: 'location/icon'; payload: { name: string; icon: string } }
 | { action: 'location/delete'; payload: { name: string; moveTo: string } }
 | { action: 'subcategory/rename'; payload: { level: 1 | 2; from: string; to: string } }
 | { action: 'subcategory/delete'; payload: { level: 1 | 2; name: string } }
@@ -81,6 +87,7 @@ categories: Category[];
 users: User[];
 trip: TripConfig;
 locations: string[];
+locationIcons: Record<string, string>;
 subCategories1: string[];
 subCategories2: string[];
 }
@@ -119,11 +126,8 @@ date: string;
 code: number;
 day: number;
 night: number;
-/* Вероятность осадков, % */
 precip: number;
-/* Фактические осадки за день, мм */
 precipMm?: number;
-/* Максимальные порывы ветра за день, м/с */
 gust?: number;
 wind: number;
 source: WeatherSource;

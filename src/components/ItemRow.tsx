@@ -1,12 +1,15 @@
 import { Check, ChevronRight, Pencil, UserPlus } from 'lucide-react';
 import type { Category, Item, User } from '../types';
-import { LOCATION_ICONS, palette } from '../theme';
+import { palette } from '../theme';
+import { useApp } from '../store';
 import { Avatar, Icon, NoteChip, NotePanel, Switch } from './ui';
 import { cx } from '../utils/format';
+/* Иконка места хранения — выбор пользователя из данных, без привязки к названию. */
 export function LocationChip({ location }: { location: string }) {
+const { locationIconOf } = useApp();
 return (
 <span className="inline-flex items-center gap-1 rounded-md bg-paper-100 px-1.5 py-0.5 text-[11px] font-semibold text-mute-3">
-<Icon name={LOCATION_ICONS[location] ?? 'pin'} size={11} />
+<Icon name={locationIconOf(location)} size={11} />
 {location}
 </span>
 );
@@ -23,7 +26,6 @@ aria-label={'В поездках: ' + count}
 </span>
 );
 }
-/* Компактный светло-зелёный бейдж подкатегорий: «Катушки · Карп». */
 function SubBadge({ item }: { item: Item }) {
 const label = [item.subCategory1, item.subCategory2].filter(Boolean).join(' · ');
 if (!label) return null;
@@ -84,7 +86,6 @@ item: Item; category: Category; users: User[]; index: number; noteOpen: boolean;
 onNote: () => void; onToggle: () => void; onBadge: () => void; onEditNote: () => void;
 }) {
 const cp = palette(category.color);
-/* На «Сборах» подкатегории идут через слэш после основной категории. */
 const catLabel = [category.name, item.subCategory1, item.subCategory2].filter(Boolean).join(' / ');
 return (
 <div

@@ -12,7 +12,7 @@ import { db, weatherKey } from './utils/storage';
 import { compactRepo, GitHubError, initRepo, putFile, readRepo, verify } from './api/github';
 import { fetchWeather } from './api/weather';
 import { buildCsv, csvToItems, downloadCsv } from './utils/csv';
-import { applyTheme, initialTheme } from './theme';
+import { DEFAULT_LOCATION_ICON, applyTheme, initialTheme } from './theme';
 import { addDays, things, todayISO, uid } from './utils/format';
 import { burst } from './utils/confetti';
 interface EmitOptions { toast?: string; kind?: ToastKind; undo?: Draft[]; immediate?: boolean; }
@@ -39,6 +39,7 @@ dismissToast: (id: string) => void;
 undoToast: (t: Toast) => void;
 categoryOf: (id: string) => Category;
 userOf: (id: string | null) => User | undefined;
+locationIconOf: (name: string) => string;
 online: boolean;
 gh: GitHubConfig | null;
 sync: SyncState;
@@ -67,8 +68,9 @@ reorderCategories: (ids: string[]) => void;
 addUser: (name: string, color: ColorKey) => void;
 deleteUser: (id: string) => void;
 setMe: (id: string) => void;
-addLocation: (name: string) => void;
+addLocation: (name: string, icon?: string) => void;
 renameLocation: (from: string, to: string) => void;
+setLocationIcon: (name: string, icon: string) => void;
 deleteLocation: (name: string, moveTo: string) => void;
 renameSubCategory: (level: 1 | 2, from: string, to: string) => void;
 deleteSubCategory: (level: 1 | 2, name: string) => void;
@@ -130,8 +132,7 @@ inviteChecked.current = true;
 inviteRef.current = takeInviteFromUrl();
 }
 const inviteGreeted = useRef(false);
-/* Оптимистичный UI: derived пересчитывается синхронно из base + remote + queue,
-поэтому клик по галочке отражается на экране мгновенно (0 мс), без ожидания сети. */
+/* Оптимистичный UI: derived пересчитывается синхронно из base + remote + queue. */
 const derived = useMemo(() => applyEvents(base, dedupe([...remote, ...queue])), [base, remote, queue]);
 const me = derived.users.find((u) => u.id === meId) ?? null;
 queueRef.current = queue;
@@ -156,6 +157,11 @@ derived.categories.find((c) => c.id === id) ?? { id: 'misc', name: 'Разное
 const userOf = useCallback(
 (id: string | null) => (id ? derived.users.find((u) => u.id === id) : undefined),
 [derived.users]
+);
+/* Иконка места хранения берётся из данных (выбор пользователя), без привязки к названию. */
+const locationIconOf = useCallback(
+(name: string): string => derived.locationIcons[name] ?? DEFAULT_LOCATION_ICON,
+[derived.locationIcons]
 );
 /* ── загрузка из IndexedDB ── */
 useEffect(() => {
@@ -368,7 +374,6 @@ const cfg = override ?? tripRef.current;
 const key = weatherKey(cfg.lat, cfg.lon, cfg.dateFrom, cfg.dateTo);
 const cache = await db.loadWeather();
 const cached = cache[key];
-/* Кэш старых версий мог не содержать alerts — нормализуем. */
 if (cached) setWeather({ ...cached, alerts: cached.alerts ?? [], loading: true, error: null, fromCache: true });
 else setWeather((w) => ({ ...w, loading: true, error: null, fromCache: false }));
 const ticket = ++wxTicket.current;
@@ -404,10 +409,11 @@ const item = derived.items.find((i) => i.id === id);
 return item ? [{ action: 'item/add', payload: { item } }] : [];
 }, [derived.items]);
 const addItem: Ctx['addItem'] = useCallback((data) => {
-/* Номер зависит только от названия: одинаковые вещи получают соседние номера. */
+/* Номер зависит от блока категории и названия вещи: одинаковые вещи идут рядом. */
+const catName = derived.categories.find((c) => c.id === data.category)?.name ?? '';
 const item: Item = {
 id: uid(),
-code: nextItemCode(data.name, derived.items),
+code: nextItemCode(data.name, catName, derived.items),
 tripsCount: 0,
 ...data,
 assignedTo: null,
@@ -418,7 +424,7 @@ emit([{ action: 'item/add', payload: { item } }], {
 toast: '«' + item.name + '» добавлена в базу · #' + item.code,
 undo: [{ action: 'item/delete', payload: { id: item.id } }]
 });
-}, [derived.items, emit]);
+}, [derived.categories, derived.items, emit]);
 const updateItem: Ctx['updateItem'] = useCallback((id, patch) => {
 const item = derived.items.find((i) => i.id === id);
 if (!item) return;
@@ -568,16 +574,23 @@ setMeId(id);
 const u = derived.users.find((x) => x.id === id);
 pushToast('Вы — ' + (u?.name ?? 'участник'), 'info');
 }, [derived.users, pushToast]);
-/* ── места хранения ── */
-const addLocation: Ctx['addLocation'] = useCallback((name) => {
+/* ── места хранения (иконку выбирает пользователь, без хардкода названий) ── */
+const addLocation: Ctx['addLocation'] = useCallback((name, icon) => {
 const clean = name.trim();
 if (!clean) return;
-emit([{ action: 'location/add', payload: { name: clean } }], { toast: 'Место «' + clean + '» добавлено' });
+emit([{ action: 'location/add', payload: { name: clean, ...(icon ? { icon } : {}) } }], {
+toast: 'Место «' + clean + '» добавлено'
+});
 }, [emit]);
 const renameLocation: Ctx['renameLocation'] = useCallback((from, to) => {
 const clean = to.trim();
 if (!clean || from === clean) return;
 emit([{ action: 'location/rename', payload: { from, to: clean } }], { toast: 'Место переименовано: ' + clean });
+}, [emit]);
+const setLocationIcon: Ctx['setLocationIcon'] = useCallback((name, icon) => {
+const clean = name.trim();
+if (!clean || !icon) return;
+emit([{ action: 'location/icon', payload: { name: clean, icon } }], { toast: 'Иконка места обновлена' });
 }, [emit]);
 const deleteLocation: Ctx['deleteLocation'] = useCallback((name, moveTo) => {
 const affected = derived.items.filter((i) => i.location === name).length;
@@ -628,7 +641,6 @@ location: i.location,
 note: i.note
 }))
 };
-/* Статистика: каждая взятая вещь получает +1 к счётчику поездок. */
 const compacted: CatalogFile = {
 items: derived.items.map((i) => ({
 ...i,
@@ -640,6 +652,7 @@ packedBy: null
 })),
 categories: derived.categories,
 locations: derived.locations,
+locationIcons: derived.locationIcons,
 trip: { ...derived.trip, dateFrom: addDays(todayISO(), 14), dateTo: addDays(todayISO(), 16) }
 };
 const nextTrips = [trip, ...trips];
@@ -708,9 +721,10 @@ payload: { item: { ...existing, toTake: true, packed: false, packedBy: null, ass
 });
 } else {
 const catId = derived.categories.some((c) => c.id === snap.category) ? snap.category : derived.categories[0].id;
+const catName = derived.categories.find((c) => c.id === catId)?.name ?? '';
 const item: Item = {
 id: snap.id || uid(),
-code: nextItemCode(snap.name, derived.items),
+code: nextItemCode(snap.name, catName, derived.items),
 name: snap.name,
 category: catId,
 subCategory1: snap.subCategory1,
@@ -777,7 +791,13 @@ if (!cfg) return;
 setSync((s) => ({ ...s, phase: 'syncing', error: null }));
 try {
 await initRepo(cfg, {
-catalog: { items: derived.items, categories: derived.categories, trip: derived.trip, locations: derived.locations },
+catalog: {
+items: derived.items,
+categories: derived.categories,
+trip: derived.trip,
+locations: derived.locations,
+locationIcons: derived.locationIcons
+},
 users: derived.users
 }, trips);
 httpRef.current = {};
@@ -812,14 +832,14 @@ tab, setTab,
 theme, setTheme,
 sheet, sheetKey, openSheet, closeSheet,
 toasts, dismissToast, undoToast,
-categoryOf, userOf,
+categoryOf, userOf, locationIconOf,
 online, gh, sync, pending: queue.length, syncNow, connect, disconnect, initRepository,
 weather, refreshWeather, setTripConfig,
 addItem, updateItem, deleteItem, setTake, assign, setPacked,
 bulkTake, bulkPack, bulkDelete, bulkCategory,
 addCategory, updateCategory, deleteCategory, reorderCategories,
 addUser, deleteUser, setMe,
-addLocation, renameLocation, deleteLocation,
+addLocation, renameLocation, setLocationIcon, deleteLocation,
 renameSubCategory, deleteSubCategory,
 finishTrip, loadTrip, deleteTrip,
 exportCsv, importCsv,

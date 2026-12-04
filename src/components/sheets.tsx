@@ -6,12 +6,38 @@ Github, KeyRound, Plus, QrCode, Trash2, UserCheck, UserPlus, X
 } from 'lucide-react';
 import { useApp } from '../store';
 import type { ColorKey, SheetState } from '../types';
-import { CATEGORY_ICONS, COLOR_NAMES, LOCATION_ICONS, palette } from '../theme';
+import { COLOR_NAMES, DEFAULT_LOCATION_ICON, PICKER_ICONS, palette } from '../theme';
 import { Avatar, Btn, ColorPicker, Field, Icon, Input, Row, Sheet, Spinner, Switch, Textarea } from './ui';
 import { cx, fmtAgo, fmtRange, things } from '../utils/format';
 import { LocationChip } from './ItemRow';
 import { InviteSheet } from './InviteSheet';
-/* Быстрые чипы подкатегорий — сдержанная хвойная гамма. */
+/* 1.0.8: единая сетка из 42 иконок — для категорий и для мест хранения. */
+function IconGrid({ value, onChange, bg, fg, dot }: {
+value: string; onChange: (k: string) => void; bg: string; fg: string; dot: string;
+}) {
+return (
+<div className="grid grid-cols-6 gap-1.5">
+{PICKER_ICONS.map((k) => {
+const on = value === k;
+return (
+<button
+key={k}
+type="button"
+onClick={() => onChange(k)}
+aria-label={'Иконка ' + k}
+aria-pressed={on}
+className="grid h-10 place-items-center rounded-lg border-2 transition active:scale-90"
+style={on
+? { borderColor: dot, background: bg, color: fg }
+: { borderColor: 'rgb(var(--c-paper-200))', background: 'rgb(var(--c-surface))', color: 'rgb(var(--c-mute-2))' }}
+>
+<Icon name={k} size={18} />
+</button>
+);
+})}
+</div>
+);
+}
 function SubSuggest({ options, value, onPick }: { options: string[]; value: string; onPick: (v: string) => void }) {
 if (!options.length) return null;
 return (
@@ -40,7 +66,7 @@ on
 }
 function ItemSheet({ state }: { state: Extract<SheetState, { type: 'item' }> }) {
 const {
-items, categories, locations, subCategories1, subCategories2,
+items, categories, locations, subCategories1, subCategories2, locationIconOf,
 addItem, updateItem, deleteItem, addCategory, closeSheet, openSheet
 } = useApp();
 const initial = state.id ? items.find((i) => i.id === state.id) ?? null : null;
@@ -91,24 +117,7 @@ return (
 <p className="flex items-center gap-1.5 text-xs font-bold text-pine-500"><Icon name="tag" size={13} />Новая категория — сразу для этой вещи</p>
 <Input value={catName} maxLength={24} onChange={(e) => setCatName(e.target.value)} placeholder="Одежда, Дети, Рыбалка" />
 {dupCat && <p className="flex items-center gap-1 text-xs font-semibold text-danger-ink"><AlertTriangle size={13} />Такая категория уже есть</p>}
-<div className="grid grid-cols-6 gap-1.5">
-{CATEGORY_ICONS.map((k) => {
-const on = catIcon === k;
-return (
-<button
-key={k}
-onClick={() => setCatIcon(k)}
-aria-label={'Иконка ' + k}
-className="grid h-10 place-items-center rounded-lg border-2 transition active:scale-90"
-style={on
-? { borderColor: cp.dot, background: cp.bg, color: cp.fg }
-: { borderColor: 'rgb(var(--c-paper-200))', background: 'rgb(var(--c-surface))', color: 'rgb(var(--c-mute-2))' }}
->
-<Icon name={k} size={18} />
-</button>
-);
-})}
-</div>
+<IconGrid value={catIcon} onChange={setCatIcon} bg={cp.bg} fg={cp.fg} dot={cp.dot} />
 <ColorPicker value={catColor} onChange={setCatColor} />
 <div className="flex gap-2">
 <Btn size="sm" disabled={!catName.trim() || dupCat} onClick={() => {
@@ -144,7 +153,6 @@ style={on ? { borderColor: p.dot, background: p.bg, color: p.fg } : undefined}
 </div>
 )}
 </div>
-{/* 1.0.7: две дополнительные подкатегории — можно выбрать чипом или ввести новую. */}
 <Field label="Подкатегория 1" hint="например: Катушки, Стойки">
 <Input value={sub1} maxLength={28} onChange={(e) => setSub1(e.target.value)} placeholder="Катушки" list="vd-sub1" />
 <datalist id="vd-sub1">
@@ -169,11 +177,12 @@ style={on ? { borderColor: p.dot, background: p.bg, color: p.fg } : undefined}
 <button
 key={l}
 onClick={() => setLocation(l)}
-className={cx('rounded-full border-2 px-2.5 py-1 text-[11px] font-bold transition active:scale-95',
+className={cx('flex items-center gap-1 rounded-full border-2 px-2.5 py-1 text-[11px] font-bold transition active:scale-95',
 location === l
 ? 'border-[#2b4c5e] bg-[#2b4c5e] text-[#f6f2e8]'
 : 'border-[#c4d3db] bg-[#e6edf0] text-[#244050] dark:border-[#2d4552] dark:bg-[#1a2a33] dark:text-[#b8cdd9]')}
 >
+<Icon name={locationIconOf(l)} size={12} />
 {l}
 </button>
 ))}
@@ -288,25 +297,8 @@ return (
 {dup && <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-danger-ink"><AlertTriangle size={13} />Такая категория уже есть</p>}
 </Field>
 <div>
-<label className="mb-1.5 block text-xs font-bold text-mute-2">Иконка</label>
-<div className="grid grid-cols-6 gap-1.5">
-{CATEGORY_ICONS.map((k) => {
-const on = icon === k;
-return (
-<button
-key={k}
-onClick={() => setIcon(k)}
-aria-label={'Иконка ' + k}
-className="grid h-10 place-items-center rounded-lg border-2 transition active:scale-90"
-style={on
-? { borderColor: p.dot, background: p.bg, color: p.fg }
-: { borderColor: 'rgb(var(--c-paper-200))', background: 'rgb(var(--c-surface))', color: 'rgb(var(--c-mute-2))' }}
->
-<Icon name={k} size={18} />
-</button>
-);
-})}
-</div>
+<label className="mb-1.5 block text-xs font-bold text-mute-2">Иконка · 42 варианта</label>
+<IconGrid value={icon} onChange={setIcon} bg={p.bg} fg={p.fg} dot={p.dot} />
 </div>
 <div>
 <label className="mb-1.5 block text-xs font-bold text-mute-2">Цвет · {COLOR_NAMES[color]}</label>
@@ -393,7 +385,6 @@ style={on ? { borderColor: op.dot, background: op.bg, color: op.fg } : undefined
 </div>
 );
 }
-/* ── подкатегории: переименовать ── */
 function SubCategorySheet({ state }: { state: Extract<SheetState, { type: 'subcategory' }> }) {
 const { items, subCategories1, subCategories2, renameSubCategory, closeSheet } = useApp();
 const list = state.level === 2 ? subCategories2 : subCategories1;
@@ -423,7 +414,6 @@ return (
 </div>
 );
 }
-/* ── подкатегории: удалить (вещи остаются, поле очищается) ── */
 function SubCategoryDeleteSheet({ state }: { state: Extract<SheetState, { type: 'subcategory-delete' }> }) {
 const { items, deleteSubCategory, closeSheet } = useApp();
 const affected = items.filter((i) => (state.level === 2 ? i.subCategory2 : i.subCategory1) === state.name).length;
@@ -443,20 +433,42 @@ return (
 </div>
 );
 }
-/* ── места хранения: добавить / переименовать ── */
+/* ── места хранения: добавить / переименовать + выбор иконки из 42 вариантов ── */
 function LocationSheet({ state }: { state: Extract<SheetState, { type: 'location' }> }) {
-const { locations, items, addLocation, renameLocation, closeSheet } = useApp();
+const { locations, items, locationIcons, addLocation, renameLocation, setLocationIcon, closeSheet } = useApp();
 const initial = state.name ?? '';
 const [name, setName] = useState(initial);
+const [icon, setIcon] = useState(initial ? (locationIcons[initial] ?? DEFAULT_LOCATION_ICON) : DEFAULT_LOCATION_ICON);
 const dup = locations.some((l) => l.toLowerCase() === name.trim().toLowerCase() && l !== initial);
 const valid = name.trim().length > 0 && !dup;
 const affected = initial ? items.filter((i) => i.location === initial).length : 0;
+const submit = () => {
+const clean = name.trim();
+if (!clean || dup) return;
+if (initial) {
+if (clean !== initial) renameLocation(initial, clean);
+if (icon !== (locationIcons[initial] ?? DEFAULT_LOCATION_ICON)) setLocationIcon(clean, icon);
+} else {
+addLocation(clean, icon);
+}
+closeSheet();
+};
 return (
 <div className="space-y-3.5">
 <Field label="Название места" hint="например: Гараж, Дача, Кладовка">
 <Input autoFocus value={name} maxLength={28} onChange={(e) => setName(e.target.value)} placeholder="Багажник, Антресоль, Сарай…" />
 {dup && <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-danger-ink"><AlertTriangle size={13} />Такое место уже есть</p>}
 </Field>
+<div>
+<label className="mb-1.5 block text-xs font-bold text-mute-2">Иконка места · 42 варианта</label>
+<IconGrid
+value={icon}
+onChange={setIcon}
+bg="rgb(var(--c-pine-100))"
+fg="rgb(var(--c-pine-800))"
+dot="rgb(var(--c-pine-600))"
+/>
+</div>
 {initial && (
 <p className="text-xs leading-relaxed text-mute-2">
 Переименование обновит место у всех вещей: {things(affected)}.
@@ -465,23 +477,18 @@ return (
 <Row>
 <span className="text-xs font-semibold text-mute-2">Предпросмотр:</span>
 <span className="inline-flex items-center gap-1 rounded-md bg-[#e6edf0] px-2 py-1 text-[11px] font-semibold text-[#244050] dark:bg-[#1a2a33] dark:text-[#b8cdd9]">
-<Icon name={LOCATION_ICONS[name.trim()] ?? 'pin'} size={11} />
+<Icon name={icon} size={12} />
 {name.trim() || 'Название'}
 </span>
 </Row>
-<Btn block size="lg" disabled={!valid} icon={initial ? Check : Plus} onClick={() => {
-if (initial) renameLocation(initial, name.trim());
-else addLocation(name.trim());
-closeSheet();
-}}>
-{initial ? 'Переименовать место' : 'Добавить место'}
+<Btn block size="lg" disabled={!valid} icon={initial ? Check : Plus} onClick={submit}>
+{initial ? 'Сохранить место' : 'Добавить место'}
 </Btn>
 </div>
 );
 }
-/* ── места хранения: удалить с переносом вещей ── */
 function LocationDeleteSheet({ state }: { state: Extract<SheetState, { type: 'location-delete' }> }) {
-const { locations, items, deleteLocation, closeSheet } = useApp();
+const { locations, items, locationIconOf, deleteLocation, closeSheet } = useApp();
 const name = state.name;
 const others = locations.filter((l) => l !== name);
 const [moveTo, setMoveTo] = useState(others.includes('Дом') ? 'Дом' : others[0] ?? 'Дом');
@@ -512,7 +519,7 @@ return (
 <div className="space-y-3">
 <Row>
 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e6edf0] text-[#2b4c5e] dark:bg-[#1a2a33] dark:text-[#b8cdd9]">
-<Icon name={LOCATION_ICONS[name] ?? 'pin'} size={19} />
+<Icon name={locationIconOf(name)} size={19} />
 </span>
 <div>
 <p className="text-sm font-bold text-pine-950">{name}</p>
@@ -534,7 +541,7 @@ on
 ? 'border-[#2b4c5e] bg-[#2b4c5e] text-[#f6f2e8]'
 : 'border-[#c4d3db] bg-[#e6edf0] text-[#244050] dark:border-[#2d4552] dark:bg-[#1a2a33] dark:text-[#b8cdd9]')}
 >
-<Icon name={LOCATION_ICONS[l] ?? 'pin'} size={15} />
+<Icon name={locationIconOf(l)} size={15} />
 <span className="min-w-0 flex-1 truncate text-left">{l}</span>
 {on && <Check size={14} strokeWidth={3} />}
 </button>
@@ -898,7 +905,7 @@ if (!s) return '';
 if (s.type === 'item') return s.id ? 'Изменить вещь' : 'Новая вещь';
 if (s.type === 'category') return s.id ? 'Изменить категорию' : 'Новая категория';
 if (s.type === 'subcategory') return 'Подкатегория ' + s.level + ' — переименовать';
-if (s.type === 'location') return s.name ? 'Переименовать место' : 'Новое место';
+if (s.type === 'location') return s.name ? 'Место хранения — изменить' : 'Новое место';
 if (s.type === 'confirm') return s.title;
 return TITLES[s.type];
 }, [s]);

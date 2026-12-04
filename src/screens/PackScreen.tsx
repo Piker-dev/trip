@@ -3,8 +3,8 @@ import {
 Archive, Backpack, CheckCheck, ChevronDown, Filter, Flag, Layers, MapPin, Plus, Sailboat, Tag, UserCheck, Users, X
 } from 'lucide-react';
 import { useApp } from '../store';
-import { LOCATION_ICONS, palette } from '../theme';
-import { Btn, EmptyState, HashChip, ProgressTrail, Segmented, SubChip } from '../components/ui';
+import { palette } from '../theme';
+import { Btn, EmptyState, FilterToggle, HashChip, ProgressTrail, Segmented, SubChip } from '../components/ui';
 import { PackRow } from '../components/ItemRow';
 import { TripWeather } from '../components/TripWeather';
 import { useFlip } from '../utils/useFlip';
@@ -14,12 +14,17 @@ type PackFilter = 'all' | 'mine' | 'none';
 const uniqSorted = (values: (string | undefined)[]): string[] =>
 [...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b, 'ru'));
 export function PackScreen({ onSearchThing }: { onSearchThing: (q: string) => void }) {
-const { items, categories, users, me, locations, trips, categoryOf, setPacked, bulkPack, openSheet } = useApp();
+const {
+items, categories, users, me, locations, locationIconOf, trips,
+categoryOf, setPacked, bulkPack, openSheet
+} = useApp();
 const [filter, setFilter] = useState<PackFilter>('all');
 const [tagCats, setTagCats] = useState<string[]>([]);
 const [tagSub1, setTagSub1] = useState<string[]>([]);
 const [tagSub2, setTagSub2] = useState<string[]>([]);
 const [tagLocs, setTagLocs] = useState<string[]>([]);
+/* 1.0.8: блок фильтров под прогресс-баром можно свернуть. */
+const [filtersOpen, setFiltersOpen] = useState(true);
 const [collapsedPacked, setCollapsedPacked] = useState(false);
 const [noteOpen, setNoteOpen] = useState<string | null>(null);
 const scrollRaf = useRef(0);
@@ -29,6 +34,7 @@ const total = taken.length;
 const done = total > 0 && packedTotal === total;
 const activeCats = tagCats.filter((id) => categories.some((c) => c.id === id));
 const hashOn = activeCats.length > 0 || tagSub1.length > 0 || tagSub2.length > 0 || tagLocs.length > 0;
+const filtersActive = filter !== 'all' || hashOn;
 const catOk = (cat: string) => !activeCats.length || activeCats.includes(cat);
 const sub1Ok = (i: Item) => !tagSub1.length || tagSub1.includes(i.subCategory1 ?? '');
 const sub2Ok = (i: Item) => !tagSub2.length || tagSub2.includes(i.subCategory2 ?? '');
@@ -40,7 +46,6 @@ all: hashBase.length,
 mine: hashBase.filter((i) => i.assignedTo === me?.id).length,
 none: hashBase.filter((i) => !i.assignedTo).length
 };
-/* Подкатегории показываем только если они реально есть в текущих сборах. */
 const subScope = taken.filter((i) => catOk(i.category));
 const sub1Options = uniqSorted(subScope.map((i) => i.subCategory1));
 const sub2Options = uniqSorted(subScope.map((i) => i.subCategory2));
@@ -112,6 +117,7 @@ total === 0 ? 'cursor-not-allowed bg-paper-300 text-mute-1' : done ? 'bg-ok-mid 
 {packedTotal}<span className="text-sm font-semibold text-mute-1"> / {total}</span>
 </span>
 </div>
+<div className="flex shrink-0 items-center gap-2">
 {total === 0 ? (
 <span className="rounded-full bg-paper-100 px-2.5 py-1 text-xs font-bold text-mute-1">список пуст</span>
 ) : done ? (
@@ -119,8 +125,13 @@ total === 0 ? 'cursor-not-allowed bg-paper-300 text-mute-1' : done ? 'bg-ok-mid 
 ) : (
 <span className="rounded-full bg-trail-100 px-2.5 py-1 text-xs font-bold text-trail-700">осталось {total - packedTotal}</span>
 )}
+<FilterToggle size="sm" open={filtersOpen} active={filtersActive} onClick={() => setFiltersOpen((v) => !v)} />
+</div>
 </div>
 <ProgressTrail packed={packedTotal} total={total} done={done} />
+{/* Сворачиваемый блок: Все / Мои / Ничьи + ленты хештегов. */}
+<div className={cx('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.22,1,.36,1)]', filtersOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+<div className={cx('overflow-hidden transition-[opacity,visibility] duration-300', filtersOpen ? 'visible opacity-100' : 'invisible opacity-0')}>
 <div className="mt-2.5">
 <Segmented<PackFilter>
 value={filter}
@@ -171,7 +182,7 @@ count={catCount(c.id)} fg={p.fg} dot={p.dot} onClick={() => toggleCat(c.id)} />
 <MapPin size={13} className="shrink-0 text-mute-1" />
 <div className="no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-4">
 {locations.map((l) => (
-<HashChip key={l} active={tagLocs.includes(l)} label={l} icon={LOCATION_ICONS[l] ?? 'pin'}
+<HashChip key={l} active={tagLocs.includes(l)} label={l} icon={locationIconOf(l)}
 count={locCount(l)} fg="#2b4c5e" dot="#2b4c5e" onClick={() => toggleLoc(l)} />
 ))}
 </div>
@@ -195,6 +206,8 @@ cleared ? 'border-ok-mid/40 bg-ok-soft' : 'border-pine-200 bg-pine-50')}>
 </button>
 </div>
 )}
+</div>
+</div>
 {done && !hashOn && (
 <div className="anim-rise mt-2 flex items-center gap-2 rounded-xl bg-ok-soft px-3 py-2 text-xs font-bold text-ok-ink">
 <Sailboat size={15} className="shrink-0 text-ok-mid" />Всё собрано — маршрут ждёт! Завершите поездку, чтобы сохранить список в архив.
