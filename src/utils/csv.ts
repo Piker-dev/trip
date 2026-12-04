@@ -1,13 +1,21 @@
 import type { Category, Item } from '../types';
 import { uid } from './format';
-const HEADER = ['ID', 'Название', 'Категория', 'Место хранения', 'Количество', 'Поездок', 'Комментарий'];
+const HEADER = ['ID', 'Название', 'Категория', 'Подкатегория 1', 'Подкатегория 2', 'Место хранения', 'Количество', 'Поездок', 'Комментарий'];
 /* Кавычки экранируют всё: переносы строк, точки с запятой и сами кавычки внутри комментария. */
 const esc = (v: string | number): string => '"' + String(v ?? '').replace(/"/g, '""') + '"';
 export function buildCsv(items: Item[], categories: Category[]): string {
 const nameOf = (id: string) => categories.find((c) => c.id === id)?.name ?? 'Разное';
-const rows = items.map((i) =>
-[i.code ?? '', i.name, nameOf(i.category), i.location, i.quantity ?? 1, i.tripsCount ?? 0, i.note ?? ''].map(esc).join(';')
-);
+const rows = items.map((i) => [
+i.code ?? '',
+i.name,
+nameOf(i.category),
+i.subCategory1 ?? '',
+i.subCategory2 ?? '',
+i.location,
+i.quantity ?? 1,
+i.tripsCount ?? 0,
+i.note ?? ''
+].map(esc).join(';'));
 return '\uFEFF' + [HEADER.join(';'), ...rows].join('\r\n');
 }
 export function downloadCsv(filename: string, content: string): void {
@@ -56,10 +64,12 @@ if (i >= 0) return i;
 return -1;
 };
 const hasHeader = idxOf('название', 'name') >= 0;
-/* Старые файлы без ID читаются тоже: колонки ищутся по заголовкам. */
+/* Старые файлы без подкатегорий и без ID читаются тоже: колонки ищутся по заголовкам. */
 const iCode = hasHeader ? idxOf('id', 'код', 'номер') : -1;
 const iName = hasHeader ? idxOf('название', 'name') : 1;
 const iCat = hasHeader ? idxOf('категория', 'category') : 0;
+const iSub1 = hasHeader ? idxOf('подкатегория 1', 'подкатегория1', 'sub1', 'subcat1', 'subcategory1') : -1;
+const iSub2 = hasHeader ? idxOf('подкатегория 2', 'подкатегория2', 'sub2', 'subcat2', 'subcategory2') : -1;
 const iLoc = hasHeader ? idxOf('место хранения', 'storage', 'место') : 2;
 const iQty = hasHeader ? idxOf('количество', 'кол-во', 'qty', 'quantity') : -1;
 const iTrips = hasHeader ? idxOf('поездок', 'поездки', 'trips', 'tripscount') : -1;
@@ -95,6 +105,8 @@ id: uid(),
 code,
 name,
 category: catId(cell(r, iCat)),
+subCategory1: cell(r, iSub1) || undefined,
+subCategory2: cell(r, iSub2) || undefined,
 location: cell(r, iLoc) || 'Дом',
 note: cell(r, iNote),
 quantity,

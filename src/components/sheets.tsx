@@ -11,11 +11,43 @@ import { Avatar, Btn, ColorPicker, Field, Icon, Input, Row, Sheet, Spinner, Swit
 import { cx, fmtAgo, fmtRange, things } from '../utils/format';
 import { LocationChip } from './ItemRow';
 import { InviteSheet } from './InviteSheet';
+/* Быстрые чипы подкатегорий — сдержанная хвойная гамма. */
+function SubSuggest({ options, value, onPick }: { options: string[]; value: string; onPick: (v: string) => void }) {
+if (!options.length) return null;
+return (
+<div className="no-scrollbar -mx-1 mt-1.5 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+{options.map((s) => {
+const on = value.trim().toLowerCase() === s.toLowerCase();
+return (
+<button
+key={s}
+type="button"
+onClick={() => onPick(on ? '' : s)}
+className={cx(
+'flex h-8 shrink-0 items-center gap-1 rounded-full border-2 px-2.5 text-[11px] font-bold transition active:scale-95',
+on
+? 'border-pine-500 bg-pine-100 text-pine-900'
+: 'border-pine-200/80 bg-pine-50/70 text-pine-800 hover:border-pine-300'
+)}
+>
+{on && <Check size={12} strokeWidth={3} />}
+{s}
+</button>
+);
+})}
+</div>
+);
+}
 function ItemSheet({ state }: { state: Extract<SheetState, { type: 'item' }> }) {
-const { items, categories, locations, addItem, updateItem, deleteItem, addCategory, closeSheet, openSheet } = useApp();
+const {
+items, categories, locations, subCategories1, subCategories2,
+addItem, updateItem, deleteItem, addCategory, closeSheet, openSheet
+} = useApp();
 const initial = state.id ? items.find((i) => i.id === state.id) ?? null : null;
 const [name, setName] = useState(initial?.name ?? state.presetName ?? '');
 const [category, setCategory] = useState(initial?.category ?? state.presetCategory ?? categories[0]?.id ?? '');
+const [sub1, setSub1] = useState(initial?.subCategory1 ?? '');
+const [sub2, setSub2] = useState(initial?.subCategory2 ?? '');
 const [location, setLocation] = useState(initial?.location ?? 'Дом');
 const [note, setNote] = useState(initial?.note ?? '');
 const [toTake, setToTake] = useState(initial?.toTake ?? true);
@@ -28,7 +60,15 @@ const dupCat = categories.some((c) => c.name.toLowerCase() === catName.trim().to
 const cp = palette(catColor);
 const submit = () => {
 if (!valid) return;
-const payload = { name: name.trim(), category, location: location.trim() || 'Дом', note: note.trim(), toTake };
+const payload = {
+name: name.trim(),
+category,
+subCategory1: sub1.trim(),
+subCategory2: sub2.trim(),
+location: location.trim() || 'Дом',
+note: note.trim(),
+toTake
+};
 if (initial) updateItem(initial.id, payload);
 else addItem(payload);
 closeSheet();
@@ -104,6 +144,21 @@ style={on ? { borderColor: p.dot, background: p.bg, color: p.fg } : undefined}
 </div>
 )}
 </div>
+{/* 1.0.7: две дополнительные подкатегории — можно выбрать чипом или ввести новую. */}
+<Field label="Подкатегория 1" hint="например: Катушки, Стойки">
+<Input value={sub1} maxLength={28} onChange={(e) => setSub1(e.target.value)} placeholder="Катушки" list="vd-sub1" />
+<datalist id="vd-sub1">
+{subCategories1.map((s) => <option key={s} value={s} />)}
+</datalist>
+<SubSuggest options={subCategories1} value={sub1} onPick={setSub1} />
+</Field>
+<Field label="Подкатегория 2" hint="например: Карп, Фидер">
+<Input value={sub2} maxLength={28} onChange={(e) => setSub2(e.target.value)} placeholder="Карп" list="vd-sub2" />
+<datalist id="vd-sub2">
+{subCategories2.map((s) => <option key={s} value={s} />)}
+</datalist>
+<SubSuggest options={subCategories2} value={sub2} onPick={setSub2} />
+</Field>
 <Field label="Место хранения" hint="можно ввести новое">
 <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Дом, Гараж, Дача, Кладовка…" list="vd-locations" />
 <datalist id="vd-locations">
@@ -115,7 +170,9 @@ style={on ? { borderColor: p.dot, background: p.bg, color: p.fg } : undefined}
 key={l}
 onClick={() => setLocation(l)}
 className={cx('rounded-full border-2 px-2.5 py-1 text-[11px] font-bold transition active:scale-95',
-location === l ? 'border-pine-600 bg-pine-100 text-pine-800' : 'border-paper-200 bg-surface text-mute-2')}
+location === l
+? 'border-[#2b4c5e] bg-[#2b4c5e] text-[#f6f2e8]'
+: 'border-[#c4d3db] bg-[#e6edf0] text-[#244050] dark:border-[#2d4552] dark:bg-[#1a2a33] dark:text-[#b8cdd9]')}
 >
 {l}
 </button>
@@ -153,6 +210,7 @@ const cat = categoryOf(item.category);
 const cp = palette(cat.color);
 const mine = Boolean(me && item.assignedTo === me.id);
 const mePalette = me ? palette(me.color) : null;
+const subLabel = [item.subCategory1, item.subCategory2].filter(Boolean).join(' · ');
 return (
 <div className="space-y-3">
 <Row>
@@ -161,7 +219,10 @@ return (
 </span>
 <div className="min-w-0">
 <p className="truncate text-sm font-bold text-pine-950">{item.name}</p>
-<div className="mt-0.5"><LocationChip location={item.location} /></div>
+<div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+<LocationChip location={item.location} />
+{subLabel && <span className="rounded-md bg-pine-100 px-1.5 py-0.5 text-[10px] font-semibold text-pine-800">{subLabel}</span>}
+</div>
 {item.note && <p className="mt-1 line-clamp-2 text-[11px] italic leading-snug text-mute-2">{item.note}</p>}
 </div>
 </Row>
@@ -332,6 +393,56 @@ style={on ? { borderColor: op.dot, background: op.bg, color: op.fg } : undefined
 </div>
 );
 }
+/* ── подкатегории: переименовать ── */
+function SubCategorySheet({ state }: { state: Extract<SheetState, { type: 'subcategory' }> }) {
+const { items, subCategories1, subCategories2, renameSubCategory, closeSheet } = useApp();
+const list = state.level === 2 ? subCategories2 : subCategories1;
+const [name, setName] = useState(state.name);
+const dup = list.some((s) => s.toLowerCase() === name.trim().toLowerCase() && s !== state.name);
+const valid = name.trim().length > 0 && !dup;
+const affected = items.filter((i) => (state.level === 2 ? i.subCategory2 : i.subCategory1) === state.name).length;
+return (
+<div className="space-y-3.5">
+<Field label={'Подкатегория ' + state.level} hint="новое название">
+<Input autoFocus value={name} maxLength={28} onChange={(e) => setName(e.target.value)} placeholder="Катушки" />
+{dup && <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-danger-ink"><AlertTriangle size={13} />Такая подкатегория уже есть</p>}
+</Field>
+<p className="text-xs leading-relaxed text-mute-2">
+Переименование обновит подкатегорию у всех вещей: {things(affected)}.
+</p>
+<Row>
+<span className="text-xs font-semibold text-mute-2">Было → станет:</span>
+<span className="rounded-md bg-pine-100 px-2 py-1 text-[11px] font-semibold text-pine-800">
+{state.name} → {name.trim() || '…'}
+</span>
+</Row>
+<Btn block size="lg" disabled={!valid} icon={Check} onClick={() => { renameSubCategory(state.level, state.name, name.trim()); closeSheet(); }}>
+Переименовать подкатегорию
+</Btn>
+<Btn block variant="ghost" onClick={closeSheet}>Отмена</Btn>
+</div>
+);
+}
+/* ── подкатегории: удалить (вещи остаются, поле очищается) ── */
+function SubCategoryDeleteSheet({ state }: { state: Extract<SheetState, { type: 'subcategory-delete' }> }) {
+const { items, deleteSubCategory, closeSheet } = useApp();
+const affected = items.filter((i) => (state.level === 2 ? i.subCategory2 : i.subCategory1) === state.name).length;
+return (
+<div className="space-y-3">
+<Row className="bg-trail-100">
+<AlertTriangle size={22} className="shrink-0 text-trail-600" />
+<p className="text-sm leading-relaxed text-trail-700">
+Подкатегория «{state.name}» (уровень {state.level}) будет убрана у {things(affected)}.
+Сами вещи, категории и места хранения останутся на месте.
+</p>
+</Row>
+<Btn block variant="danger" icon={Trash2} onClick={() => { deleteSubCategory(state.level, state.name); closeSheet(); }}>
+Удалить подкатегорию
+</Btn>
+<Btn block variant="ghost" onClick={closeSheet}>Отмена</Btn>
+</div>
+);
+}
 /* ── места хранения: добавить / переименовать ── */
 function LocationSheet({ state }: { state: Extract<SheetState, { type: 'location' }> }) {
 const { locations, items, addLocation, renameLocation, closeSheet } = useApp();
@@ -353,7 +464,7 @@ return (
 )}
 <Row>
 <span className="text-xs font-semibold text-mute-2">Предпросмотр:</span>
-<span className="inline-flex items-center gap-1 rounded-md bg-paper-200/70 px-2 py-1 text-[11px] font-semibold text-mute-3">
+<span className="inline-flex items-center gap-1 rounded-md bg-[#e6edf0] px-2 py-1 text-[11px] font-semibold text-[#244050] dark:bg-[#1a2a33] dark:text-[#b8cdd9]">
 <Icon name={LOCATION_ICONS[name.trim()] ?? 'pin'} size={11} />
 {name.trim() || 'Название'}
 </span>
@@ -400,7 +511,7 @@ return (
 return (
 <div className="space-y-3">
 <Row>
-<span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-pine-100 text-pine-500">
+<span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e6edf0] text-[#2b4c5e] dark:bg-[#1a2a33] dark:text-[#b8cdd9]">
 <Icon name={LOCATION_ICONS[name] ?? 'pin'} size={19} />
 </span>
 <div>
@@ -419,9 +530,11 @@ return (
 key={l}
 onClick={() => setMoveTo(l)}
 className={cx('flex h-11 items-center gap-2 rounded-xl border-2 px-3 text-sm font-semibold transition active:scale-95',
-on ? 'border-pine-600 bg-pine-100 text-pine-800' : 'border-paper-200 bg-surface text-mute-3')}
+on
+? 'border-[#2b4c5e] bg-[#2b4c5e] text-[#f6f2e8]'
+: 'border-[#c4d3db] bg-[#e6edf0] text-[#244050] dark:border-[#2d4552] dark:bg-[#1a2a33] dark:text-[#b8cdd9]')}
 >
-<Icon name={LOCATION_ICONS[l] ?? 'pin'} size={15} className={on ? 'text-pine-500' : 'text-mute-1'} />
+<Icon name={LOCATION_ICONS[l] ?? 'pin'} size={15} />
 <span className="min-w-0 flex-1 truncate text-left">{l}</span>
 {on && <Check size={14} strokeWidth={3} />}
 </button>
@@ -487,8 +600,8 @@ const list = t.snapshot && t.snapshot.length
 : t.itemIds.map((id) => {
 const i = items.find((x) => x.id === id);
 return i
-? { id: i.id, name: i.name, category: i.category, location: i.location }
-: { id, name: 'Вещь удалена из каталога', category: '', location: '' };
+? { id: i.id, name: i.name, category: i.category, subCategory1: i.subCategory1, subCategory2: i.subCategory2, location: i.location }
+: { id, name: 'Вещь удалена из каталога', category: '', subCategory1: undefined, subCategory2: undefined, location: '' };
 });
 return (
 <div key={t.id} className={cx('overflow-hidden rounded-2xl border-2 bg-surface transition-colors', open ? 'border-pine-300' : 'border-paper-200')}>
@@ -513,12 +626,14 @@ return (
 {list.map((s, i) => {
 const c = categoryOf(s.category);
 const cp = palette(c.color);
+const subLabel = [s.subCategory1, s.subCategory2].filter(Boolean).join(' · ');
 return (
 <div key={s.id + '-' + i} className="flex items-center gap-2 rounded-lg bg-paper-100/70 px-2 py-1.5">
 <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md" style={{ background: cp.bg, color: cp.fg }}>
 <Icon name={c.icon} size={12} />
 </span>
 <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-pine-900">{s.name}</span>
+{subLabel && <span className="shrink-0 rounded bg-pine-100 px-1.5 text-[10px] font-semibold text-pine-800">{subLabel}</span>}
 {s.location && <span className="shrink-0 text-[10px] font-semibold text-mute-1">{s.location}</span>}
 </div>
 );
@@ -728,7 +843,7 @@ return (
 )}
 {gh && (
 <Btn block variant="outline" icon={QrCode} onClick={() => openSheet({ type: 'invite' })}>
-Пригласить семью (Ссылка и QR)
+Пригласить участника (Ссылка и QR)
 </Btn>
 )}
 <div className="space-y-1.5 rounded-xl bg-paper-100 p-3 text-[11px] leading-relaxed text-mute-2">
@@ -758,13 +873,15 @@ item: 'Вещь',
 assign: 'Кто возьмёт?',
 category: 'Категория',
 'category-delete': 'Удалить категорию?',
+subcategory: 'Подкатегория',
+'subcategory-delete': 'Удалить подкатегорию?',
 location: 'Место хранения',
 'location-delete': 'Удалить место?',
 'bulk-category': 'Перенести в категорию',
 archive: 'История поездок',
 finish: 'Завершить поездку',
 sync: 'Синхронизация с GitHub',
-invite: 'Пригласить семью',
+invite: 'Пригласить участника',
 profile: 'Кто сейчас собирается?',
 confirm: 'Подтвердите действие'
 };
@@ -780,6 +897,7 @@ const title = useMemo(() => {
 if (!s) return '';
 if (s.type === 'item') return s.id ? 'Изменить вещь' : 'Новая вещь';
 if (s.type === 'category') return s.id ? 'Изменить категорию' : 'Новая категория';
+if (s.type === 'subcategory') return 'Подкатегория ' + s.level + ' — переименовать';
 if (s.type === 'location') return s.name ? 'Переименовать место' : 'Новое место';
 if (s.type === 'confirm') return s.title;
 return TITLES[s.type];
@@ -791,6 +909,8 @@ if (s.type === 'item') body = <ItemSheet key={key} state={s} />;
 else if (s.type === 'assign') body = <AssignSheet key={key} state={s} />;
 else if (s.type === 'category') body = <CategorySheet key={key} state={s} />;
 else if (s.type === 'category-delete') body = <CategoryDeleteSheet key={key} state={s} />;
+else if (s.type === 'subcategory') body = <SubCategorySheet key={key} state={s} />;
+else if (s.type === 'subcategory-delete') body = <SubCategoryDeleteSheet key={key} state={s} />;
 else if (s.type === 'location') body = <LocationSheet key={key} state={s} />;
 else if (s.type === 'location-delete') body = <LocationDeleteSheet key={key} state={s} />;
 else if (s.type === 'bulk-category') body = <BulkCategorySheet key={key} state={s} />;

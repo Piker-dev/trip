@@ -11,8 +11,8 @@ import type { ColorKey, Toast, User } from '../types';
 import { COLOR_NAMES, palette } from '../theme';
 import { cx } from '../utils/format';
 import { FishingRodIcon, TentCampIcon, WormIcon } from './FishingIcons';
-/* Строгая типизация 1.0.3: size принимаем как string | number —
-   lucide-react и кастомные SVG-иконки компилируются без TS2322/TS2345. */
+/* Строгая типизация: size принимаем как string | number —
+lucide-react и кастомные SVG-иконки компилируются без TS2322/TS2345. */
 type IconComponent = React.ComponentType<{
 size?: string | number; className?: string; style?: React.CSSProperties; 'aria-hidden'?: boolean | 'true' | 'false';
 }>;
@@ -125,6 +125,7 @@ active && 'bg-pine-100 text-pine-500'
 </button>
 );
 }
+/* Основная категория: глубокий тёмно-зелёный при выборе. */
 export function Chip({ active, onClick, children, count, icon }: {
 active?: boolean; onClick: () => void; children: React.ReactNode; count?: number; icon?: string;
 }) {
@@ -143,6 +144,53 @@ active
 {icon && <Icon name={icon} size={13} />}
 {children}
 {count !== undefined && <span className={active ? 'text-white/70' : 'text-mute-1'}>{count}</span>}
+</button>
+);
+}
+/* Подкатегории: светло-зелёный хвойный оттенок, без кислотных цветов. */
+export function SubChip({ active, label, count, onClick }: {
+active: boolean; label: string; count?: number; onClick: () => void;
+}) {
+return (
+<button
+type="button"
+aria-pressed={active}
+aria-label={'Подкатегория ' + label}
+onClick={onClick}
+className={cx(
+'flex h-8 shrink-0 items-center gap-1 rounded-full border-2 px-2.5 text-[12px] font-bold transition active:scale-95',
+active
+? 'border-pine-500 bg-pine-100 text-pine-900'
+: 'border-pine-200/80 bg-pine-50/70 text-pine-800 hover:border-pine-300'
+)}
+>
+<span className={active ? 'text-pine-500' : 'text-pine-400'}>#</span>
+<span>{label}</span>
+{count !== undefined && <span className={cx('text-[10px]', active ? 'text-pine-600' : 'text-pine-400')}>{count}</span>}
+</button>
+);
+}
+/* Места хранения: приглушённый серо-синий (сланцевый) тон. */
+export function LocChip({ active, onClick, children, count, icon }: {
+active?: boolean; onClick: () => void; children: React.ReactNode; count?: number; icon?: string;
+}) {
+return (
+<button
+type="button"
+aria-pressed={active}
+onClick={onClick}
+className={cx(
+'flex h-9 shrink-0 items-center gap-1.5 rounded-full border-2 px-3 text-[12px] font-bold transition active:scale-95',
+active
+? 'border-[#2b4c5e] bg-[#2b4c5e] text-[#f6f2e8] shadow-md shadow-black/20'
+: 'border-[#c4d3db] bg-[#e6edf0] text-[#244050] hover:border-[#2b4c5e]/60 dark:border-[#2d4552] dark:bg-[#1a2a33] dark:text-[#b8cdd9]'
+)}
+>
+{icon && <Icon name={icon} size={13} />}
+{children}
+{count !== undefined && (
+<span className={active ? 'text-[#f6f2e8]/70' : 'text-[#244050]/60 dark:text-[#b8cdd9]/70'}>{count}</span>
+)}
 </button>
 );
 }

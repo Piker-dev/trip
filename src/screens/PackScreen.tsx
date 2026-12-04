@@ -1,20 +1,24 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-Archive, Backpack, CheckCheck, ChevronDown, Filter, Flag, MapPin, Plus, Sailboat, Tag, UserCheck, Users, X
+Archive, Backpack, CheckCheck, ChevronDown, Filter, Flag, Layers, MapPin, Plus, Sailboat, Tag, UserCheck, Users, X
 } from 'lucide-react';
 import { useApp } from '../store';
 import { LOCATION_ICONS, palette } from '../theme';
-import { Btn, EmptyState, HashChip, ProgressTrail, Segmented } from '../components/ui';
+import { Btn, EmptyState, HashChip, ProgressTrail, Segmented, SubChip } from '../components/ui';
 import { PackRow } from '../components/ItemRow';
 import { TripWeather } from '../components/TripWeather';
 import { useFlip } from '../utils/useFlip';
 import { cx, plural, things } from '../utils/format';
 import type { Item } from '../types';
 type PackFilter = 'all' | 'mine' | 'none';
+const uniqSorted = (values: (string | undefined)[]): string[] =>
+[...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b, 'ru'));
 export function PackScreen({ onSearchThing }: { onSearchThing: (q: string) => void }) {
 const { items, categories, users, me, locations, trips, categoryOf, setPacked, bulkPack, openSheet } = useApp();
 const [filter, setFilter] = useState<PackFilter>('all');
 const [tagCats, setTagCats] = useState<string[]>([]);
+const [tagSub1, setTagSub1] = useState<string[]>([]);
+const [tagSub2, setTagSub2] = useState<string[]>([]);
 const [tagLocs, setTagLocs] = useState<string[]>([]);
 const [collapsedPacked, setCollapsedPacked] = useState(false);
 const [noteOpen, setNoteOpen] = useState<string | null>(null);
@@ -24,16 +28,22 @@ const packedTotal = taken.filter((i) => i.packed).length;
 const total = taken.length;
 const done = total > 0 && packedTotal === total;
 const activeCats = tagCats.filter((id) => categories.some((c) => c.id === id));
-const hashOn = activeCats.length > 0 || tagLocs.length > 0;
+const hashOn = activeCats.length > 0 || tagSub1.length > 0 || tagSub2.length > 0 || tagLocs.length > 0;
 const catOk = (cat: string) => !activeCats.length || activeCats.includes(cat);
+const sub1Ok = (i: Item) => !tagSub1.length || tagSub1.includes(i.subCategory1 ?? '');
+const sub2Ok = (i: Item) => !tagSub2.length || tagSub2.includes(i.subCategory2 ?? '');
 const locOk = (loc: string) => !tagLocs.length || tagLocs.includes(loc);
 const segOk = (i: Item) => (filter === 'all' ? true : filter === 'mine' ? i.assignedTo === me?.id : !i.assignedTo);
-const hashBase = taken.filter((i) => catOk(i.category) && locOk(i.location));
+const hashBase = taken.filter((i) => catOk(i.category) && sub1Ok(i) && sub2Ok(i) && locOk(i.location));
 const counts = {
 all: hashBase.length,
 mine: hashBase.filter((i) => i.assignedTo === me?.id).length,
 none: hashBase.filter((i) => !i.assignedTo).length
 };
+/* Подкатегории показываем только если они реально есть в текущих сборах. */
+const subScope = taken.filter((i) => catOk(i.category));
+const sub1Options = uniqSorted(subScope.map((i) => i.subCategory1));
+const sub2Options = uniqSorted(subScope.map((i) => i.subCategory2));
 const catOrder = (id: string) => {
 const i = categories.findIndex((c) => c.id === id);
 return i < 0 ? 999 : i;
@@ -54,20 +64,29 @@ const packedList = useMemo(
 );
 const shown = active.length + packedList.length;
 const cleared = hashOn && shown > 0 && active.length === 0;
-const tagLabel = [...activeCats.map((id) => '#' + categoryOf(id).name), ...tagLocs.map((l) => '#' + l)].join(' + ');
+const tagLabel = [
+...activeCats.map((id) => '#' + categoryOf(id).name),
+...tagSub1.map((s) => '#' + s),
+...tagSub2.map((s) => '#' + s),
+...tagLocs.map((l) => '#' + l)
+].join(' + ');
 const flipKey = active.map((i) => i.id).join('|') + '#' +
 (collapsedPacked ? '' : packedList.map((i) => i.id).join('|')) + '#' +
-(noteOpen ?? '') + '#' + activeCats.join(',') + '#' + tagLocs.join(',');
+(noteOpen ?? '') + '#' + activeCats.join(',') + '#' + tagSub1.join(',') + '#' + tagSub2.join(',') + '#' + tagLocs.join(',');
 const flip = useFlip(flipKey);
 const onScroll = () => {
 if (scrollRaf.current) return;
 scrollRaf.current = requestAnimationFrame(() => { scrollRaf.current = 0; flip.measure(); });
 };
-const clearTags = () => { setTagCats([]); setTagLocs([]); };
+const clearTags = () => { setTagCats([]); setTagSub1([]); setTagSub2([]); setTagLocs([]); };
 const toggleCat = (id: string) => setTagCats((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+const toggleSub1 = (v: string) => setTagSub1((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v]));
+const toggleSub2 = (v: string) => setTagSub2((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v]));
 const toggleLoc = (l: string) => setTagLocs((s) => (s.includes(l) ? s.filter((x) => x !== l) : [...s, l]));
-const catCount = (id: string) => taken.filter((i) => i.category === id && segOk(i) && locOk(i.location)).length;
-const locCount = (l: string) => taken.filter((i) => i.location === l && segOk(i) && catOk(i.category)).length;
+const catCount = (id: string) => taken.filter((i) => i.category === id && sub1Ok(i) && sub2Ok(i) && segOk(i) && locOk(i.location)).length;
+const sub1Count = (v: string) => taken.filter((i) => (i.subCategory1 ?? '') === v && catOk(i.category) && sub2Ok(i) && segOk(i) && locOk(i.location)).length;
+const sub2Count = (v: string) => taken.filter((i) => (i.subCategory2 ?? '') === v && catOk(i.category) && sub1Ok(i) && segOk(i) && locOk(i.location)).length;
+const locCount = (l: string) => taken.filter((i) => i.location === l && catOk(i.category) && sub1Ok(i) && sub2Ok(i) && segOk(i)).length;
 return (
 <div onScroll={onScroll}>
 <div className="flex gap-2 px-4 pt-3">
@@ -128,12 +147,32 @@ count={catCount(c.id)} fg={p.fg} dot={p.dot} onClick={() => toggleCat(c.id)} />
 })}
 </div>
 </div>
+{sub1Options.length > 0 && (
+<div className="flex items-center gap-1.5" role="group" aria-label="Хештеги подкатегории 1">
+<Tag size={13} className="shrink-0 text-pine-400" />
+<div className="no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-4">
+{sub1Options.map((s) => (
+<SubChip key={s} active={tagSub1.includes(s)} label={s} count={sub1Count(s)} onClick={() => toggleSub1(s)} />
+))}
+</div>
+</div>
+)}
+{sub2Options.length > 0 && (
+<div className="flex items-center gap-1.5" role="group" aria-label="Хештеги подкатегории 2">
+<Layers size={13} className="shrink-0 text-pine-400" />
+<div className="no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-4">
+{sub2Options.map((s) => (
+<SubChip key={s} active={tagSub2.includes(s)} label={s} count={sub2Count(s)} onClick={() => toggleSub2(s)} />
+))}
+</div>
+</div>
+)}
 <div className="flex items-center gap-1.5" role="group" aria-label="Хештеги мест хранения">
 <MapPin size={13} className="shrink-0 text-mute-1" />
 <div className="no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-4">
 {locations.map((l) => (
 <HashChip key={l} active={tagLocs.includes(l)} label={l} icon={LOCATION_ICONS[l] ?? 'pin'}
-count={locCount(l)} fg="rgb(var(--c-pine-600))" dot="rgb(var(--c-pine-500))" onClick={() => toggleLoc(l)} />
+count={locCount(l)} fg="#2b4c5e" dot="#2b4c5e" onClick={() => toggleLoc(l)} />
 ))}
 </div>
 </div>

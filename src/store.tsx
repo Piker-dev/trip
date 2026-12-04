@@ -26,7 +26,6 @@ interface Ctx extends Derived {
 ready: boolean;
 trips: Trip[];
 me: User | null;
-locations: string[];
 tab: Tab;
 setTab: (t: Tab) => void;
 theme: ThemeMode;
@@ -51,8 +50,8 @@ initRepository: () => Promise<void>;
 weather: WeatherState;
 refreshWeather: (override?: TripConfig) => void;
 setTripConfig: (patch: Partial<TripConfig>) => void;
-addItem: (data: Pick<Item, 'name' | 'category' | 'location' | 'note' | 'toTake'>) => void;
-updateItem: (id: string, patch: Partial<Pick<Item, 'name' | 'category' | 'location' | 'note' | 'toTake'>>) => void;
+addItem: (data: Pick<Item, 'name' | 'category' | 'subCategory1' | 'subCategory2' | 'location' | 'note' | 'toTake'>) => void;
+updateItem: (id: string, patch: Partial<Pick<Item, 'name' | 'category' | 'subCategory1' | 'subCategory2' | 'location' | 'note' | 'toTake'>>) => void;
 deleteItem: (id: string) => void;
 setTake: (id: string, value: boolean) => void;
 assign: (id: string, userId: string | null) => void;
@@ -71,6 +70,8 @@ setMe: (id: string) => void;
 addLocation: (name: string) => void;
 renameLocation: (from: string, to: string) => void;
 deleteLocation: (name: string, moveTo: string) => void;
+renameSubCategory: (level: 1 | 2, from: string, to: string) => void;
+deleteSubCategory: (level: 1 | 2, name: string) => void;
 finishTrip: (title: string, comment: string) => Promise<void>;
 loadTrip: (trip: Trip) => void;
 deleteTrip: (id: string) => void;
@@ -585,6 +586,23 @@ toast: affected ? 'Место удалено · перенесено ' + things(
 kind: 'warn'
 });
 }, [derived.items, emit]);
+/* ── подкатегории ── */
+const renameSubCategory: Ctx['renameSubCategory'] = useCallback((level, from, to) => {
+const clean = to.trim();
+if (!clean || from === clean) return;
+emit([{ action: 'subcategory/rename', payload: { level, from, to: clean } }], {
+toast: 'Подкатегория ' + level + ' переименована: ' + clean
+});
+}, [emit]);
+const deleteSubCategory: Ctx['deleteSubCategory'] = useCallback((level, name) => {
+const affected = derived.items.filter((i) => (level === 2 ? i.subCategory2 : i.subCategory1) === name).length;
+emit([{ action: 'subcategory/delete', payload: { level, name } }], {
+toast: affected
+? 'Подкатегория удалена · очищено ' + things(affected)
+: 'Подкатегория удалена',
+kind: 'warn'
+});
+}, [derived.items, emit]);
 /* immediate: true — событие сразу пишется в базу и улетает в GitHub. */
 const setTripConfig: Ctx['setTripConfig'] = useCallback((patch) => {
 emit([{ action: 'trip/set', payload: { patch } }], { immediate: true });
@@ -600,7 +618,15 @@ dateTo: derived.trip.dateTo,
 comment,
 destination: derived.trip.destination,
 itemIds: taken.map((i) => i.id),
-snapshot: taken.map((i) => ({ id: i.id, name: i.name, category: i.category, location: i.location, note: i.note }))
+snapshot: taken.map((i) => ({
+id: i.id,
+name: i.name,
+category: i.category,
+subCategory1: i.subCategory1,
+subCategory2: i.subCategory2,
+location: i.location,
+note: i.note
+}))
 };
 /* Статистика: каждая взятая вещь получает +1 к счётчику поездок. */
 const compacted: CatalogFile = {
@@ -661,7 +687,15 @@ const source = trip.snapshot && trip.snapshot.length
 : trip.itemIds
 .map((id) => derived.items.find((i) => i.id === id))
 .filter((i): i is Item => Boolean(i))
-.map((i) => ({ id: i.id, name: i.name, category: i.category, location: i.location, note: i.note }));
+.map((i) => ({
+id: i.id,
+name: i.name,
+category: i.category,
+subCategory1: i.subCategory1,
+subCategory2: i.subCategory2,
+location: i.location,
+note: i.note
+}));
 for (const snap of source) {
 const existing = derived.items.find(
 (i) => i.id === snap.id || i.name.toLowerCase() === snap.name.toLowerCase()
@@ -679,6 +713,8 @@ id: snap.id || uid(),
 code: nextItemCode(snap.name, derived.items),
 name: snap.name,
 category: catId,
+subCategory1: snap.subCategory1,
+subCategory2: snap.subCategory2,
 location: snap.location || 'Дом',
 note: snap.note ?? '',
 tripsCount: 0,
@@ -784,6 +820,7 @@ bulkTake, bulkPack, bulkDelete, bulkCategory,
 addCategory, updateCategory, deleteCategory, reorderCategories,
 addUser, deleteUser, setMe,
 addLocation, renameLocation, deleteLocation,
+renameSubCategory, deleteSubCategory,
 finishTrip, loadTrip, deleteTrip,
 exportCsv, importCsv,
 views, saveView, deleteView,

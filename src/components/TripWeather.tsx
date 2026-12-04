@@ -95,15 +95,15 @@ if (weather.days.length) {
 if (minNight <= -5) hints.push({ icon: 'snow', text: 'Ночью до ' + fmtTemp(minNight) + ' — тёплые спальники', q: 'спальник' });
 if (alerts.some((a) => a.kinds.includes('storm'))) hints.push({ icon: 'storm', text: 'Гроза по часам — крепите тент', q: 'тент' });
 else if (wetDays > 0 || alerts.some((a) => a.kinds.includes('rain') || a.kinds.includes('snow'))) {
-hints.push({ icon: 'rain', text: 'Осадки по часам — тент и дождевики', q: 'тент' });
+hints.push({ icon: 'rain', text: 'Возможны осадки — тент и дождевики', q: 'тент' });
 }
 if (alerts.some((a) => a.kinds.includes('gust'))) hints.push({ icon: 'cloud', text: 'Шквал — проверьте растяжки', q: 'колышки' });
 if (maxDay >= 20) hints.push({ icon: 'sun', text: 'Днём до ' + fmtTemp(maxDay) + ' — вода и SPF', q: 'вода' });
 }
 return (
 <div className="px-4 pt-3">
-{/* 1.0.6: фон карточки задан инлайновым стилем (без hero-bg/topo) — тёмно-зелёный градиент
-   и белый текст гарантированно и в светлой, и в тёмной теме. */}
+{/* Фон карточки задан инлайновым стилем (без hero-bg/topo) — тёмно-зелёный градиент
+и белый текст гарантированно и в светлой, и в тёмной теме. */}
 <div
 className="grain relative overflow-hidden rounded-3xl border border-emerald-900/30 p-4 shadow-md"
 style={{ background: 'linear-gradient(135deg, #1b4332 0%, #0f291e 100%)', color: '#ffffff' }}
@@ -120,10 +120,11 @@ style={{ background: 'linear-gradient(135deg, #1b4332 0%, #0f291e 100%)', color:
 </p>
 <h1 className="mt-1 font-display text-lg font-bold leading-tight">{trip.destination || 'Куда дальше?'}</h1>
 </div>
-{/* Диапазон температур за все дни поездки, а не только за первый день. */}
+{/* 1.0.7: диапазон температур строго в две строки, минус не отрывается от числа. */}
 {weather.days.length > 0 && !weather.loading && (
-<span className="max-w-[152px] shrink-0 rounded-2xl bg-white/15 px-2.5 py-1.5 text-right text-[11px] font-bold leading-tight">
-днём до {fmtTemp(maxDay)} · ночью до {fmtTemp(minNight)}
+<span className="flex shrink-0 flex-col items-end gap-0.5 rounded-2xl bg-white/15 px-2.5 py-1.5 text-[11px] font-bold leading-tight">
+<span className="whitespace-nowrap">днём до {fmtTemp(maxDay)}</span>
+<span className="whitespace-nowrap text-white/75">ночью до {fmtTemp(minNight)}</span>
 </span>
 )}
 </div>

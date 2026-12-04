@@ -1,17 +1,21 @@
 import { useMemo, useState } from 'react';
 import {
 ArrowDownUp, Bookmark, CheckCheck, ChevronDown, ChevronsDownUp, ChevronsUpDown, Layers,
-ListChecks, Plus, Search, Trash2, X
+ListChecks, MapPin, Plus, Search, Tag, Trash2, X
 } from 'lucide-react';
 import { useApp } from '../store';
 import type { CatalogSort, Category } from '../types';
 import { LOCATION_ICONS, palette } from '../theme';
-import { Btn, Chip, EmptyState, Icon, IconBtn, Select, Sheet } from '../components/ui';
+import { Btn, Chip, EmptyState, Icon, IconBtn, LocChip, Select, Sheet, SubChip } from '../components/ui';
 import { CatalogRow } from '../components/ItemRow';
 import { cx, things } from '../utils/format';
+const uniqSorted = (values: (string | undefined)[]): string[] =>
+[...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b, 'ru'));
 export function CatalogScreen({ query, setQuery }: { query: string; setQuery: (v: string) => void }) {
 const { items, categories, locations, views, saveView, deleteView, setTake, openSheet, bulkTake, bulkDelete } = useApp();
 const [category, setCategory] = useState('all');
+const [sub1, setSub1] = useState('all');
+const [sub2, setSub2] = useState('all');
 const [location, setLocation] = useState('all');
 const [sort, setSort] = useState<CatalogSort>('category');
 const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -20,15 +24,30 @@ const [selectMode, setSelectMode] = useState(false);
 const [selected, setSelected] = useState<string[]>([]);
 const [saveOpen, setSaveOpen] = useState(false);
 const [viewName, setViewName] = useState('');
-const filtered = useMemo(() => {
+/* База без фильтров подкатегорий — от неё считаем счётчики лент. */
+const baseFiltered = useMemo(() => {
 const q = query.trim().toLowerCase();
 return items.filter((i) => {
-const okQ = !q || (i.name + ' ' + i.note + ' ' + i.location + ' ' + (i.code ?? '')).toLowerCase().includes(q);
+const hay = (i.name + ' ' + i.note + ' ' + i.location + ' ' + (i.code ?? '') + ' ' +
+(i.subCategory1 ?? '') + ' ' + (i.subCategory2 ?? '')).toLowerCase();
+const okQ = !q || hay.includes(q);
 const okC = category === 'all' || i.category === category;
 const okL = location === 'all' || i.location === location;
 return okQ && okC && okL;
 });
 }, [items, query, category, location]);
+const filtered = useMemo(() => baseFiltered.filter((i) =>
+(sub1 === 'all' || (i.subCategory1 ?? '') === sub1) &&
+(sub2 === 'all' || (i.subCategory2 ?? '') === sub2)
+), [baseFiltered, sub1, sub2]);
+/* Ленты подкатегорий показываем, если в базе (или в выбранной категории) есть значения. */
+const catScoped = useMemo(() => items.filter((i) => category === 'all' || i.category === category), [items, category]);
+const sub1Options = useMemo(() => uniqSorted(catScoped.map((i) => i.subCategory1)), [catScoped]);
+const sub2Options = useMemo(() => uniqSorted(catScoped.map((i) => i.subCategory2)), [catScoped]);
+const sub1Base = useMemo(() => baseFiltered.filter((i) => sub2 === 'all' || (i.subCategory2 ?? '') === sub2), [baseFiltered, sub2]);
+const sub2Base = useMemo(() => baseFiltered.filter((i) => sub1 === 'all' || (i.subCategory1 ?? '') === sub1), [baseFiltered, sub1]);
+const countSub1 = (v: string) => sub1Base.filter((i) => (i.subCategory1 ?? '') === v).length;
+const countSub2 = (v: string) => sub2Base.filter((i) => (i.subCategory2 ?? '') === v).length;
 const sorted = useMemo(() => {
 const catIndex = (id: string) => {
 const i = categories.findIndex((c) => c.id === id);
@@ -52,18 +71,29 @@ return categories
 .filter((g) => g.list.length > 0);
 }, [sorted, sort, categories]);
 const allCollapsed = groups.length > 0 && groups.every((g) => collapsed[g.id]);
-const filtersActive = Boolean(query.trim()) || category !== 'all' || location !== 'all' || sort !== 'category';
+const filtersActive = Boolean(query.trim()) || category !== 'all' || sub1 !== 'all' || sub2 !== 'all' || location !== 'all' || sort !== 'category';
 const takenCount = items.filter((i) => i.toTake).length;
 const toggleGroup = (id: string) => setCollapsed((m) => ({ ...m, [id]: !m[id] }));
 const toggleAll = () => setCollapsed(allCollapsed ? {} : Object.fromEntries(groups.map((g) => [g.id, true])));
 const toggleSelect = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 const exitSelect = () => { setSelectMode(false); setSelected([]); };
-const resetFilters = () => { setQuery(''); setCategory('all'); setLocation('all'); setSort('category'); setCollapsed({}); };
+const resetFilters = () => {
+setQuery(''); setCategory('all'); setSub1('all'); setSub2('all');
+setLocation('all'); setSort('category'); setCollapsed({});
+};
+const pickCategory = (id: string) => {
+setCategory(id);
+setSub1('all');
+setSub2('all');
+setCollapsed((m) => (id === 'all' ? m : { ...m, [id]: false }));
+};
 const applyView = (id: string) => {
 const v = views.find((x) => x.id === id);
 if (!v) return;
 setQuery(v.query);
 setCategory(v.category);
+setSub1(v.sub1 ?? 'all');
+setSub2(v.sub2 ?? 'all');
 setLocation(v.location);
 setSort(v.sort);
 setCollapsed({});
@@ -102,18 +132,18 @@ className="h-11 w-full rounded-xl border-2 border-paper-200 bg-surface pl-9 pr-9
 </button>
 )}
 </div>
-{/* Сортировка — компактный ряд ниже: иконка + select (min-w-0, своя стрелка) + счётчик. */}
+{/* Сортировка: порядок пунктов — популярность, поездка, название, категории, место хранения. */}
 <div className="mt-2 flex min-w-0 items-center gap-2" title="Сортировка списка">
 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-paper-200 bg-surface text-mute-2" aria-hidden="true">
 <ArrowDownUp size={15} />
 </span>
 <div className="relative min-w-0 flex-1">
 <Select value={sort} onChange={(e) => setSort(e.target.value as CatalogSort)} aria-label="Сортировка" className="w-full min-w-0 max-w-full pr-9">
-<option value="category">По категориям</option>
-<option value="name">По названию</option>
-<option value="take">Сначала в поездке</option>
-<option value="location">По месту хранения</option>
 <option value="popular">По популярности</option>
+<option value="take">Сначала в поездке</option>
+<option value="name">По названию</option>
+<option value="category">По категориям</option>
+<option value="location">По месту хранения</option>
 </Select>
 <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-mute-1" />
 </div>
@@ -121,22 +151,52 @@ className="h-11 w-full rounded-xl border-2 border-paper-200 bg-surface pl-9 pr-9
 {sorted.length}
 </span>
 </div>
-<div className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4">
-<Chip active={category === 'all'} onClick={() => setCategory('all')} count={items.length} icon="tag">Все</Chip>
+{/* Основные категории — глубокий тёмно-зелёный. */}
+<div className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4" role="group" aria-label="Категории">
+<Chip active={category === 'all'} onClick={() => pickCategory('all')} count={items.length} icon="tag">Все</Chip>
 {categories.map((c) => (
 <Chip key={c.id} active={category === c.id} icon={c.icon} count={items.filter((i) => i.category === c.id).length}
-onClick={() => { setCategory(c.id); setCollapsed((m) => ({ ...m, [c.id]: false })); }}>
+onClick={() => pickCategory(c.id)}>
 {c.name}
 </Chip>
 ))}
 </div>
-<div className="no-scrollbar -mx-4 mt-1.5 flex gap-1.5 overflow-x-auto px-4">
-<Chip active={location === 'all'} onClick={() => setLocation('all')} icon="pin">Везде</Chip>
-{locations.map((l) => (
-<Chip key={l} active={location === l} icon={LOCATION_ICONS[l] ?? 'pin'} count={items.filter((i) => i.location === l).length} onClick={() => setLocation(l)}>
-{l}
-</Chip>
+{/* Подкатегория 1 — светло-зелёный хвойный оттенок. */}
+{sub1Options.length > 0 && (
+<div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 1">
+<Tag size={13} className="shrink-0 text-pine-400" />
+<div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+<SubChip active={sub1 === 'all'} label="Все" count={sub1Base.length} onClick={() => setSub1('all')} />
+{sub1Options.map((s) => (
+<SubChip key={s} active={sub1 === s} label={s} count={countSub1(s)} onClick={() => setSub1(sub1 === s ? 'all' : s)} />
 ))}
+</div>
+</div>
+)}
+{/* Подкатегория 2 — та же сдержанная гамма. */}
+{sub2Options.length > 0 && (
+<div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 2">
+<Layers size={13} className="shrink-0 text-pine-400" />
+<div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+<SubChip active={sub2 === 'all'} label="Все" count={sub2Base.length} onClick={() => setSub2('all')} />
+{sub2Options.map((s) => (
+<SubChip key={s} active={sub2 === s} label={s} count={countSub2(s)} onClick={() => setSub2(sub2 === s ? 'all' : s)} />
+))}
+</div>
+</div>
+)}
+{/* Места хранения — приглушённый сланцевый тон. */}
+<div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Места хранения">
+<MapPin size={13} className="shrink-0 text-mute-1" />
+<div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+<LocChip active={location === 'all'} onClick={() => setLocation('all')} icon="pin">Везде</LocChip>
+{locations.map((l) => (
+<LocChip key={l} active={location === l} icon={LOCATION_ICONS[l] ?? 'pin'}
+count={items.filter((i) => i.location === l).length} onClick={() => setLocation(l)}>
+{l}
+</LocChip>
+))}
+</div>
 </div>
 {(views.length > 0 || filtersActive) && (
 <div className="no-scrollbar -mx-4 mt-1.5 flex items-center gap-1.5 overflow-x-auto px-4">
@@ -274,6 +334,7 @@ style={{ bottom: 'calc(92px + env(safe-area-inset-bottom))' }}
 <div className="space-y-3">
 <p className="text-xs leading-relaxed text-mute-2">
 Сохраним поиск «{query.trim() || '—'}», категорию «{categories.find((c) => c.id === category)?.name ?? 'Все'}»,
+подкатегории «{sub1 === 'all' ? 'Все' : sub1}» / «{sub2 === 'all' ? 'Все' : sub2}»,
 место «{location === 'all' ? 'Везде' : location}» и сортировку.
 </p>
 <input
@@ -283,7 +344,10 @@ onChange={(e) => setViewName(e.target.value)}
 placeholder="Например: Гараж · не в поездке"
 className="h-12 w-full rounded-xl border-2 border-paper-200 bg-surface px-3.5 text-[15px] font-medium text-pine-950 outline-none focus:border-pine-500"
 />
-<Btn block disabled={!viewName.trim()} onClick={() => { saveView({ name: viewName.trim(), query, category, location, sort }); setSaveOpen(false); }}>
+<Btn block disabled={!viewName.trim()} onClick={() => {
+saveView({ name: viewName.trim(), query, category, sub1, sub2, location, sort });
+setSaveOpen(false);
+}}>
 Сохранить вид
 </Btn>
 </div>

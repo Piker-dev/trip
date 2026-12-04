@@ -8,6 +8,9 @@ id: string;
 code?: string;
 name: string;
 category: string;
+/* Две дополнительные подкатегории (например: Катушки / Карп). Пустые значения нормализуются. */
+subCategory1?: string;
+subCategory2?: string;
 location: string;
 note: string;
 quantity?: number;
@@ -27,7 +30,15 @@ dateTo: string;
 }
 export interface CatalogFile { items: Item[]; categories: Category[]; trip?: TripConfig; locations?: string[]; }
 export interface UsersFile { users: User[]; }
-export interface TripItemSnapshot { id: string; name: string; category: string; location: string; note?: string; }
+export interface TripItemSnapshot {
+id: string;
+name: string;
+category: string;
+subCategory1?: string;
+subCategory2?: string;
+location: string;
+note?: string;
+}
 export interface Trip {
 id: string;
 title: string;
@@ -41,7 +52,7 @@ snapshot?: TripItemSnapshot[];
 export interface HistoryFile { trips: Trip[]; }
 export type AppEvent = { id: string; timestamp: number; user: string } & (
 | { action: 'item/add'; payload: { item: Item } }
-| { action: 'item/update'; payload: { id: string; patch: Partial<Pick<Item, 'name' | 'category' | 'location' | 'note' | 'quantity' | 'code' | 'tripsCount'>> } }
+| { action: 'item/update'; payload: { id: string; patch: Partial<Pick<Item, 'name' | 'category' | 'subCategory1' | 'subCategory2' | 'location' | 'note' | 'quantity' | 'code' | 'tripsCount'>> } }
 | { action: 'item/delete'; payload: { id: string } }
 | { action: 'item/take'; payload: { id: string; toTake: boolean } }
 | { action: 'item/assign'; payload: { id: string; assignedTo: string | null } }
@@ -56,13 +67,23 @@ export type AppEvent = { id: string; timestamp: number; user: string } & (
 | { action: 'location/add'; payload: { name: string } }
 | { action: 'location/rename'; payload: { from: string; to: string } }
 | { action: 'location/delete'; payload: { name: string; moveTo: string } }
+| { action: 'subcategory/rename'; payload: { level: 1 | 2; from: string; to: string } }
+| { action: 'subcategory/delete'; payload: { level: 1 | 2; name: string } }
 | { action: 'trip/set'; payload: { patch: Partial<TripConfig> } }
 );
 export type EventAction = AppEvent['action'];
 export type EventPayload<A extends EventAction> = Extract<AppEvent, { action: A }>['payload'];
 export type Draft = { [A in EventAction]: { action: A; payload: EventPayload<A> } }[EventAction];
 export interface BaseSnapshot { catalog: CatalogFile; users: User[]; }
-export interface Derived { items: Item[]; categories: Category[]; users: User[]; trip: TripConfig; locations: string[]; }
+export interface Derived {
+items: Item[];
+categories: Category[];
+users: User[];
+trip: TripConfig;
+locations: string[];
+subCategories1: string[];
+subCategories2: string[];
+}
 export interface GitHubConfig { owner: string; repo: string; token: string; }
 export type FileResult =
 | { kind: 'ok'; text: string; sha: string; etag: string | null }
@@ -100,7 +121,7 @@ day: number;
 night: number;
 /* Вероятность осадков, % */
 precip: number;
-/* Фактические осадки за день, мм (из прогноза; для климат-оценки отсутствует) */
+/* Фактические осадки за день, мм */
 precipMm?: number;
 /* Максимальные порывы ветра за день, м/с */
 gust?: number;
@@ -108,7 +129,6 @@ wind: number;
 source: WeatherSource;
 }
 export type WeatherAlertKind = 'rain' | 'snow' | 'storm' | 'gust';
-/* Конкретный интервал непогоды по часам: «14 дек, 12:00–15:00 — дождь». */
 export interface WeatherAlert {
 id: string;
 date: string;
@@ -143,6 +163,8 @@ export type SheetState =
 | { type: 'assign'; id: string }
 | { type: 'category'; id?: string }
 | { type: 'category-delete'; id: string }
+| { type: 'subcategory'; level: 1 | 2; name: string }
+| { type: 'subcategory-delete'; level: 1 | 2; name: string }
 | { type: 'location'; name?: string }
 | { type: 'location-delete'; name: string }
 | { type: 'archive' }
@@ -160,4 +182,6 @@ query: string;
 category: string;
 location: string;
 sort: CatalogSort;
+sub1?: string;
+sub2?: string;
 }

@@ -23,6 +23,19 @@ aria-label={'В поездках: ' + count}
 </span>
 );
 }
+/* Компактный светло-зелёный бейдж подкатегорий: «Катушки · Карп». */
+function SubBadge({ item }: { item: Item }) {
+const label = [item.subCategory1, item.subCategory2].filter(Boolean).join(' · ');
+if (!label) return null;
+return (
+<span
+className="max-w-[150px] truncate rounded-md bg-pine-100 px-1.5 py-0.5 text-[10px] font-semibold text-pine-800"
+title={label}
+>
+{label}
+</span>
+);
+}
 function AssigneeBadge({ item, users, onTap }: { item: Item; users: User[]; onTap: () => void }) {
 const find = (id: string | null) => (id ? users.find((u) => u.id === id) : undefined);
 if (item.packed) {
@@ -71,6 +84,8 @@ item: Item; category: Category; users: User[]; index: number; noteOpen: boolean;
 onNote: () => void; onToggle: () => void; onBadge: () => void; onEditNote: () => void;
 }) {
 const cp = palette(category.color);
+/* На «Сборах» подкатегории идут через слэш после основной категории. */
+const catLabel = [category.name, item.subCategory1, item.subCategory2].filter(Boolean).join(' / ');
 return (
 <div
 data-flip={item.id}
@@ -98,11 +113,10 @@ item.packed
 <p className={cx('truncate text-[15px] font-semibold leading-tight transition-colors', item.packed ? 'text-pine-400' : 'text-pine-950')}>
 <span className="strike">{item.name}</span>
 </p>
-{/* 1.0.6: номер вещи виден и на «Сборах» — рядом с категорией и местом хранения. */}
 <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 text-[11px] font-medium text-mute-2">
 {item.code && <span className="font-mono text-mute-1">#{item.code}</span>}
 <Icon name={category.icon} size={12} style={{ color: cp.dot }} />
-<span>{category.name}</span>
+<span className="min-w-0">{catLabel}</span>
 <span className="text-paper-400">•</span>
 <LocationChip location={item.location} />
 <TripsBadge count={item.tripsCount ?? 0} />
@@ -152,6 +166,7 @@ selected ? 'border-pine-600 bg-pine-600 text-white' : 'border-paper-300 bg-surfa
 </button>
 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-mute-2">
 {item.code && <span className="text-[11px] font-mono text-mute-1">#{item.code}</span>}
+<SubBadge item={item} />
 <LocationChip location={item.location} />
 <TripsBadge count={item.tripsCount ?? 0} />
 {item.note && <NoteChip open={noteOpen} onClick={onNote} />}

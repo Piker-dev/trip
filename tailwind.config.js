@@ -2,6 +2,8 @@ const v = (n) => 'rgb(var(--c-' + n + ') / <alpha-value>)';
 const scale = (p, keys) => Object.fromEntries(keys.map((k) => [k, v(p + '-' + k)]));
 export default {
 content: ['./index.html', './src/**/*.{ts,tsx}'],
+/* Тема приложения переключается атрибутом data-theme — dark:.variant работает от него. */
+darkMode: ['class', '[data-theme="dark"]'],
 theme: {
 extend: {
 /* 13 = 3.25rem (52px) — компактная круглая кнопка «+» в каталоге. */

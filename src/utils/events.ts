@@ -15,8 +15,14 @@ return [...events].sort((a, b) => a.timestamp - b.timestamp || (a.id < b.id ? -1
 }
 const cloneItem = (i: Item): Item => ({ ...i });
 const validCode = (c: string | undefined): c is string => typeof c === 'string' && /^[1-9]\d{4}$/.test(c);
-/* Первые 3 цифры номера — детерминированный хеш ТОЛЬКО нормализованного названия.
-   Место хранения и категория на номер не влияют: одноимённые вещи всегда рядом при сортировке по ID. */
+/* Пустая строка в подкатегории = отсутствие подкатегории. */
+const normSub = (v: unknown): string | undefined => {
+const s = String(v ?? '').trim();
+return s ? s : undefined;
+};
+const uniqSorted = (values: (string | undefined)[]): string[] =>
+[...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b, 'ru'));
+/* Первые 3 цифры номера — детерминированный хеш ТОЛЬКО нормализованного названия. */
 export function codePrefix(name: string): number {
 const key = String(name ?? '').trim().toLowerCase();
 let h = 5381;
@@ -24,7 +30,6 @@ for (let i = 0; i < key.length; i++) h = ((h * 33) ^ key.charCodeAt(i)) >>> 0;
 return 100 + (h % 900);
 }
 const makeCode = (prefix: number, suffix: number): string => String(prefix) + String(suffix).padStart(2, '0');
-/* Последние 2 цифры — свободный порядковый суффикс (01–99) среди вещей с тем же префиксом. */
 export function nextItemCode(name: string, items: Item[]): string {
 const prefix = codePrefix(name);
 const used = new Set<number>();
@@ -170,6 +175,24 @@ locations = locations.filter((l) => l !== name);
 items = items.map((i) => (i.location === name ? { ...i, location: target } : i));
 break;
 }
+case 'subcategory/rename': {
+const from = e.payload.from;
+const to = String(e.payload.to ?? '').trim();
+if (!to || from === to) break;
+items = items.map((i): Item => {
+if (e.payload.level === 2) return i.subCategory2 === from ? { ...i, subCategory2: to } : i;
+return i.subCategory1 === from ? { ...i, subCategory1: to } : i;
+});
+break;
+}
+case 'subcategory/delete': {
+const name = e.payload.name;
+items = items.map((i): Item => {
+if (e.payload.level === 2) return i.subCategory2 === name ? { ...i, subCategory2: undefined } : i;
+return i.subCategory1 === name ? { ...i, subCategory1: undefined } : i;
+});
+break;
+}
 case 'trip/set': {
 trip = { ...trip, ...e.payload.patch };
 break;
@@ -186,7 +209,7 @@ c.id === 'tackle' && c.icon === 'compass' ? { ...c, icon: 'rod' } :
 c.id === 'bait' && c.icon === 'droplet' ? { ...c, icon: 'worm' } : c
 );
 /* Номера вещей: префикс всегда = хеш названия, суффикс — порядок среди одноимённых.
-   Старые номера (в т.ч. из CSV) сохраняют свой суффикс, если он свободен. */
+   Подкатегории нормализуются: пустая строка превращается в отсутствие значения. */
 const taken = new Map<number, Set<number>>();
 const usedSet = (prefix: number): Set<number> => {
 let set = taken.get(prefix);
@@ -204,11 +227,21 @@ set.add(suffix);
 return {
 ...i,
 code: makeCode(prefix, suffix),
-tripsCount: Math.max(0, Math.round(i.tripsCount ?? 0))
+tripsCount: Math.max(0, Math.round(i.tripsCount ?? 0)),
+subCategory1: normSub(i.subCategory1),
+subCategory2: normSub(i.subCategory2)
 };
 });
 items.forEach((i) => addLoc(locations, i.location));
-return { items, categories, users, trip, locations };
+return {
+items,
+categories,
+users,
+trip,
+locations,
+subCategories1: uniqSorted(items.map((i) => i.subCategory1)),
+subCategories2: uniqSorted(items.map((i) => i.subCategory2))
+};
 }
 export const eventFileName = (e: AppEvent): string =>
 'events/' + e.timestamp + '_' + e.user + '_' + e.id + '.json';
