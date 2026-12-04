@@ -3,7 +3,7 @@ import { Calendar, ChevronDown, Droplet, MapPin, Pencil, RefreshCw } from 'lucid
 import { useApp } from '../store';
 import { MAX_FORECAST_CARDS, geocode, placeLabel, weatherLook } from '../api/weather';
 import type { GeoPlace, TripConfig } from '../types';
-import { Avatar, Icon, Spinner } from './ui';
+import { Icon, Spinner } from './ui';
 import { CompassRoseIcon } from './FishingIcons';
 import { cx, dayLabel, daySpan, fmtRange, fmtTemp, plural, weekday } from '../utils/format';
 const TONE_COLOR: Record<string, string> = {
@@ -11,7 +11,7 @@ sun: '#FFC24D', cloud: '#CBD5E1', rain: '#7DD3FC', snow: '#BAE6FD', storm: '#F9A
 };
 const SNOW_CODE = (c: number) => (c >= 71 && c <= 77) || c === 85 || c === 86;
 export function TripWeather({ onSearchThing }: { onSearchThing: (q: string) => void }) {
-const { trip, setTripConfig, weather, refreshWeather, items, users } = useApp();
+const { trip, setTripConfig, weather, refreshWeather } = useApp();
 const [edit, setEdit] = useState(false);
 const [alertsOpen, setAlertsOpen] = useState(false);
 /* draft === null → показываем сохранённое trip.destination; иначе пользователь редактирует. */
@@ -22,7 +22,6 @@ const [searchError, setSearchError] = useState<string | null>(null);
 const abortRef = useRef<AbortController | null>(null);
 const lastQuery = useRef('');
 const commitLock = useRef(false);
-const taken = items.filter((i) => i.toTake);
 const days = daySpan(trip.dateFrom, trip.dateTo);
 const alerts = weather.alerts ?? [];
 const shownAlerts = alertsOpen ? alerts : alerts.slice(0, 3);
@@ -31,7 +30,6 @@ const minNight = weather.days.length ? Math.min(...weather.days.map((d) => d.nig
 const maxDay = weather.days.length ? Math.max(...weather.days.map((d) => d.day)) : 0;
 const climateOnly = weather.days.length > 0 && weather.days.every((d) => d.source === 'climate');
 const extra = Math.max(0, days - MAX_FORECAST_CARDS);
-const unassigned = taken.filter((i) => !i.assignedTo).length;
 const value = draft ?? trip.destination;
 /* Debounce 400 мс: геокодинг Open-Meteo (count=5) по введённому названию. */
 useEffect(() => {
@@ -163,25 +161,6 @@ className="mt-1.5 flex h-7 w-full items-center justify-center gap-1 rounded-lg b
 )}
 </div>
 )}
-<div className="mt-2 flex flex-wrap gap-1.5">
-{users.map((u) => {
-const assigned = taken.filter((i) => i.assignedTo === u.id);
-if (!assigned.length) return null;
-const packed = assigned.filter((i) => i.packed).length;
-return (
-<span key={u.id} className="flex items-center gap-1.5 rounded-full bg-white/10 py-1 pl-1 pr-2 text-[11px] font-semibold text-white/90">
-<Avatar user={u} size={16} />
-{u.name}
-<b className={packed === assigned.length ? 'text-lime-300' : 'text-trail-300'}>{packed}/{assigned.length}</b>
-</span>
-);
-})}
-{unassigned > 0 && (
-<span className="flex items-center gap-1 rounded-full bg-trail-500/25 px-2 py-1 text-[11px] font-bold text-trail-300">
-ничьи · {unassigned}
-</span>
-)}
-</div>
 <div className="nice-scroll -mx-4 mt-3 flex snap-x gap-2 overflow-x-auto px-4 pb-1.5 pt-2" style={{ scrollPaddingLeft: 16 }}>
 {weather.loading && !weather.days.length
 ? Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-[108px] w-[74px] shrink-0 animate-pulse rounded-xl bg-white/10" />)

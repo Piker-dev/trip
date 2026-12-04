@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import {
-Archive, Backpack, CheckCheck, ChevronDown, Filter, Flag, Layers, MapPin, Plus, Sailboat, Tag, UserCheck, Users, X
+Archive, Backpack, CheckCheck, ChevronDown, Filter, Flag, Layers, MapPin, Plus, Sailboat, Tag, UserCheck, UserPlus, Users, X
 } from 'lucide-react';
 import { useApp } from '../store';
 import { palette } from '../theme';
-import { Btn, EmptyState, FilterToggle, HashChip, ProgressTrail, Segmented, SubChip } from '../components/ui';
+import { Avatar, Btn, EmptyState, FilterToggle, HashChip, ProgressTrail, Segmented, SubChip } from '../components/ui';
 import { PackRow } from '../components/ItemRow';
 import { TripWeather } from '../components/TripWeather';
 import { useFlip } from '../utils/useFlip';
@@ -20,6 +20,8 @@ categoryOf, setPacked, bulkPack, openSheet,
 packFiltersOpen, setPackFiltersOpen
 } = useApp();
 const [filter, setFilter] = useState<PackFilter>('all');
+/* 1.1.4: быстрый фильтр по участнику — клик по бейджу под шкалой прогресса. */
+const [personFilter, setPersonFilter] = useState<string | null>(null);
 const [tagCats, setTagCats] = useState<string[]>([]);
 const [tagSub1, setTagSub1] = useState<string[]>([]);
 const [tagSub2, setTagSub2] = useState<string[]>([]);
@@ -33,14 +35,18 @@ const taken = items.filter((i) => i.toTake);
 const packedTotal = taken.filter((i) => i.packed).length;
 const total = taken.length;
 const done = total > 0 && packedTotal === total;
+const unassigned = taken.filter((i) => !i.assignedTo).length;
 const activeCats = tagCats.filter((id) => categories.some((c) => c.id === id));
 const hashOn = activeCats.length > 0 || tagSub1.length > 0 || tagSub2.length > 0 || tagLocs.length > 0;
-const filtersActive = filter !== 'all' || hashOn;
+const filtersActive = filter !== 'all' || hashOn || personFilter !== null;
 const catOk = (cat: string) => !activeCats.length || activeCats.includes(cat);
 const sub1Ok = (i: Item) => !tagSub1.length || tagSub1.includes(i.subCategory1 ?? '');
 const sub2Ok = (i: Item) => !tagSub2.length || tagSub2.includes(i.subCategory2 ?? '');
 const locOk = (loc: string) => !tagLocs.length || tagLocs.includes(loc);
-const segOk = (i: Item) => (filter === 'all' ? true : filter === 'mine' ? i.assignedTo === me?.id : !i.assignedTo);
+const segOk = (i: Item) => {
+if (personFilter !== null) return i.assignedTo === personFilter;
+return filter === 'all' ? true : filter === 'mine' ? i.assignedTo === me?.id : !i.assignedTo;
+};
 const hashBase = taken.filter((i) => catOk(i.category) && sub1Ok(i) && sub2Ok(i) && locOk(i.location));
 const counts = {
 all: hashBase.length,
@@ -62,11 +68,11 @@ Number(Boolean(a.assignedTo)) - Number(Boolean(b.assignedTo)) ||
 catOrder(a.category) - catOrder(b.category) ||
 a.name.localeCompare(b.name, 'ru')
 ),
-[hashBase, filter, me, categories]
+[hashBase, filter, personFilter, me, categories]
 );
 const packedList = useMemo(
 () => hashBase.filter((i) => i.packed && segOk(i)).sort((a, b) => catOrder(a.category) - catOrder(b.category)),
-[hashBase, filter, me, categories]
+[hashBase, filter, personFilter, me, categories]
 );
 const shown = active.length + packedList.length;
 const cleared = hashOn && shown > 0 && active.length === 0;
@@ -78,14 +84,14 @@ const tagLabel = [
 ].join(' + ');
 const flipKey = active.map((i) => i.id).join('|') + '#' +
 (collapsedPacked ? '' : packedList.map((i) => i.id).join('|')) + '#' +
-(noteOpen ?? '') + '#' + activeCats.join(',') + '#' + tagSub1.join(',') + '#' + tagSub2.join(',') + '#' + tagLocs.join(',');
+(noteOpen ?? '') + '#' + activeCats.join(',') + '#' + tagSub1.join(',') + '#' + tagSub2.join(',') + '#' + tagLocs.join(',') + '#' + (personFilter ?? '');
 const flip = useFlip(flipKey);
 const onScroll = () => {
 if (scrollRaf.current) return;
 scrollRaf.current = requestAnimationFrame(() => { scrollRaf.current = 0; flip.measure(); });
 };
 const clearTags = () => { setTagCats([]); setTagSub1([]); setTagSub2([]); setTagLocs([]); };
-const resetFilters = () => { setFilter('all'); clearTags(); };
+const resetFilters = () => { setFilter('all'); setPersonFilter(null); clearTags(); };
 const toggleCat = (id: string) => setTagCats((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 const toggleSub1 = (v: string) => setTagSub1((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v]));
 const toggleSub2 = (v: string) => setTagSub2((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v]));
@@ -94,6 +100,55 @@ const catCount = (id: string) => taken.filter((i) => i.category === id && sub1Ok
 const sub1Count = (v: string) => taken.filter((i) => (i.subCategory1 ?? '') === v && catOk(i.category) && sub2Ok(i) && segOk(i) && locOk(i.location)).length;
 const sub2Count = (v: string) => taken.filter((i) => (i.subCategory2 ?? '') === v && catOk(i.category) && sub1Ok(i) && segOk(i) && locOk(i.location)).length;
 const locCount = (l: string) => taken.filter((i) => i.location === l && catOk(i.category) && sub1Ok(i) && sub2Ok(i) && segOk(i)).length;
+const togglePerson = (id: string) => { setPersonFilter((cur) => (cur === id ? null : id)); setFilter('all'); };
+const toggleNone = () => { setPersonFilter(null); setFilter((f) => (f === 'none' ? 'all' : 'none')); };
+/* 1.1.4: бейджи участников переехали из карточки погоды под шкалу прогресса.
+Клик по бейджу — быстрый фильтр списка по человеку (повторный клик снимает фильтр). */
+const peopleBadges = total > 0 && (users.length > 0 || unassigned > 0) ? (
+<div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+{users.map((u) => {
+const assigned = taken.filter((i) => i.assignedTo === u.id);
+if (!assigned.length) return null;
+const packed = assigned.filter((i) => i.packed).length;
+const p = palette(u.color);
+const on = personFilter === u.id;
+return (
+<button
+key={u.id}
+type="button"
+onClick={() => togglePerson(u.id)}
+aria-pressed={on}
+title={on ? 'Показать все вещи' : 'Показать вещи участника: ' + u.name}
+className={cx(
+'flex h-7 items-center gap-1.5 rounded-full border-2 pl-1 pr-2 text-[11px] font-bold transition active:scale-95',
+on ? 'shadow-sm' : 'border-transparent bg-paper-100 text-pine-900 hover:bg-paper-200'
+)}
+style={on ? { background: p.bg, borderColor: p.dot, color: p.fg } : undefined}
+>
+<Avatar user={u} size={16} />
+{u.name}
+<b className={packed === assigned.length ? 'text-ok-mid' : 'text-trail-600'}>{packed}/{assigned.length}</b>
+</button>
+);
+})}
+{unassigned > 0 && (
+<button
+type="button"
+onClick={toggleNone}
+aria-pressed={filter === 'none' && personFilter === null}
+title="Показать ничьи вещи"
+className={cx(
+'flex h-7 items-center gap-1 rounded-full border-2 px-2 text-[11px] font-bold transition active:scale-95',
+filter === 'none' && personFilter === null
+? 'border-trail-500 bg-trail-100 text-trail-700 shadow-sm'
+: 'border-transparent bg-paper-100 text-mute-2 hover:bg-paper-200'
+)}
+>
+<UserPlus size={12} />Ничьи · {unassigned}
+</button>
+)}
+</div>
+) : null;
 return (
 <div onScroll={onScroll}>
 <div className="lg:grid lg:grid-cols-[360px_minmax(0,672px)_320px] xl:grid-cols-[380px_minmax(0,672px)_350px] lg:gap-5 lg:items-start">
@@ -113,7 +168,7 @@ total === 0 ? 'cursor-not-allowed bg-paper-300 text-mute-1' : done ? 'bg-ok-mid 
 </button>
 </div>
 <TripWeather onSearchThing={onSearchThing} />
-<div className="sticky top-0 z-20 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-2.5 backdrop-blur lg:static lg:z-auto lg:mx-4 lg:mt-3 lg:rounded-2xl lg:border lg:bg-surface lg:pb-3 lg:pt-3 lg:shadow-card lg:backdrop-blur-none">
+<div className="sticky top-0 z-20 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-2.5 backdrop-blur lg:hidden">
 <div className="flex items-center justify-between gap-2">
 <div className="flex items-baseline gap-2">
 <span className="text-[11px] font-bold uppercase tracking-wider text-mute-2">Взяли:</span>
@@ -126,20 +181,19 @@ total === 0 ? 'cursor-not-allowed bg-paper-300 text-mute-1' : done ? 'bg-ok-mid 
 <span className="rounded-full bg-paper-100 px-2.5 py-1 text-xs font-bold text-mute-1">список пуст</span>
 ) : done ? (
 <span className="flex items-center gap-1 rounded-full bg-ok-soft px-2.5 py-1 text-xs font-bold text-ok-ink"><Sailboat size={13} />Готово!</span>
-) : (
-<span className="rounded-full bg-trail-100 px-2.5 py-1 text-xs font-bold text-trail-700">осталось {total - packedTotal}</span>
-)}
+) : null}
 <span className="lg:hidden"><FilterToggle size="sm" open={packFiltersOpen} active={filtersActive} onClick={() => setPackFiltersOpen(!packFiltersOpen)} /></span>
 </div>
 </div>
 <ProgressTrail packed={packedTotal} total={total} done={done} />
+{peopleBadges}
 {/* Сворачиваемый блок: Все / Мои / Ничьи + ленты хештегов. */}
 <div className={cx('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.22,1,.36,1)] lg:hidden', packFiltersOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
 <div className={cx('overflow-hidden transition-[opacity,visibility] duration-300', packFiltersOpen ? 'visible opacity-100' : 'invisible opacity-0')}>
 <div className="mt-2.5">
 <Segmented<PackFilter>
 value={filter}
-onChange={setFilter}
+onChange={(v) => { setPersonFilter(null); setFilter(v); }}
 options={[
 { value: 'all', label: 'Все', count: counts.all },
 { value: 'mine', label: 'Мои', count: counts.mine },
@@ -233,7 +287,9 @@ action="Сбросить хештеги" onAction={clearTags}
 action2="Показать все вещи" onAction2={() => { clearTags(); setFilter('all'); }} />
 )}
 {total > 0 && shown === 0 && !hashOn && (
-filter === 'mine'
+personFilter !== null
+? <EmptyState icon={UserCheck} title="За этим участником ничего нет" text="В выбранном фильтре нет вещей этого участника — покажите все или выберите другого." action="Показать все" onAction={resetFilters} />
+: filter === 'mine'
 ? <EmptyState icon={UserCheck} title="Тебе ничего не назначено" text="Возьми что-нибудь на себя: нажми на бейдж «Ничья» у любой вещи." action="Показать все" onAction={() => setFilter('all')} />
 : <EmptyState icon={Users} title="Все вещи разобраны 🙌" text="Ничьих больше нет — семья распределила всё." action="Показать все" onAction={() => setFilter('all')} />
 )}
@@ -254,7 +310,7 @@ onEditNote={() => openSheet({ type: 'item', id: item.id })} />
 </div>
 </>
 )}
-{active.length === 0 && packedList.length > 0 && !done && (filter !== 'all' || hashOn) && (
+{active.length === 0 && packedList.length > 0 && !done && (filter !== 'all' || hashOn || personFilter !== null) && (
 <p className="px-1 pt-1 text-xs font-semibold text-mute-1">В этом фильтре всё уже собрано ↓</p>
 )}
 {packedList.length > 0 && (
@@ -286,8 +342,31 @@ onEditNote={() => openSheet({ type: 'item', id: item.id })} />
 </p>
 )}
 </div>
-{/* 1.1.3: правая закреплённая колонка «Фильтры» — только ПК (lg:). Мобильный блок фильтров не изменён. */}
+{/* 1.1.4: правая закреплённая колонка — сверху объединённый прогресс с бейджами участников, ниже «Фильтры». Только ПК (lg:). */}
 <div className="hidden lg:block lg:sticky lg:top-4 lg:pr-4">
+{/* 1.1.4: объединённая карточка прогресса — на ПК сверху правой колонки, над «Фильтрами». */}
+<div className="mb-4 rounded-2xl border border-paper-200 bg-surface p-3 shadow-card">
+<div className="flex items-center justify-between gap-2">
+<div className="flex items-baseline gap-2">
+<span className="text-[11px] font-bold uppercase tracking-wider text-mute-2">Взяли:</span>
+<span className="font-display text-[22px] font-bold leading-none text-pine-800">
+{packedTotal}<span className="text-sm font-semibold text-mute-1"> / {total}</span>
+</span>
+</div>
+{total === 0 ? (
+<span className="rounded-full bg-paper-100 px-2.5 py-1 text-xs font-bold text-mute-1">список пуст</span>
+) : done ? (
+<span className="flex items-center gap-1 rounded-full bg-ok-soft px-2.5 py-1 text-xs font-bold text-ok-ink"><Sailboat size={13} />Готово!</span>
+) : null}
+</div>
+<ProgressTrail packed={packedTotal} total={total} done={done} />
+{peopleBadges}
+{done && !hashOn && (
+<div className="anim-rise mt-2.5 flex items-center gap-2 rounded-xl bg-ok-soft px-3 py-2 text-xs font-bold text-ok-ink">
+<Sailboat size={15} className="shrink-0 text-ok-mid" />Всё собрано — маршрут ждёт! Завершите поездку, чтобы сохранить список в архив.
+</div>
+)}
+</div>
 <div className="rounded-2xl border border-paper-200 bg-surface p-3 shadow-card">
 <div className="flex items-center justify-between gap-2 px-0.5 pb-2">
 <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-pine-500">
@@ -301,7 +380,7 @@ onEditNote={() => openSheet({ type: 'item', id: item.id })} />
 </div>
 <Segmented<PackFilter>
 value={filter}
-onChange={setFilter}
+onChange={(v) => { setPersonFilter(null); setFilter(v); }}
 options={[
 { value: 'all', label: 'Все', count: counts.all },
 { value: 'mine', label: 'Мои', count: counts.mine },

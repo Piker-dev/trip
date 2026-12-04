@@ -314,7 +314,7 @@ ID — 5-значный номер: первые две цифры — блок 
 </details>
 </section>
 <p className="flex items-center justify-center gap-1.5 pb-2 pt-1 text-[11px] font-semibold text-mute-1">
-В дорогу · PWA 1.1.3 · офлайн-первый семейный чек-лист
+В дорогу · PWA 1.1.4 · офлайн-первый семейный чек-лист
 </p>
 </div>
 </div>
