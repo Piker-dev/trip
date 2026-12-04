@@ -95,6 +95,8 @@ const sub2Count = (v: string) => taken.filter((i) => (i.subCategory2 ?? '') === 
 const locCount = (l: string) => taken.filter((i) => i.location === l && catOk(i.category) && sub1Ok(i) && sub2Ok(i) && segOk(i)).length;
 return (
 <div onScroll={onScroll}>
+<div className="lg:grid lg:grid-cols-[400px_1fr] lg:items-start lg:gap-6">
+<div className="lg:sticky lg:top-4">
 <div className="flex gap-2 px-4 pt-3">
 <button onClick={() => openSheet({ type: 'archive' })} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-paper-200 bg-surface text-[13px] font-bold text-pine-800 transition hover:border-pine-300 active:scale-[.97]">
 <Archive size={16} />Архив поездок
@@ -110,7 +112,7 @@ total === 0 ? 'cursor-not-allowed bg-paper-300 text-mute-1' : done ? 'bg-ok-mid 
 </button>
 </div>
 <TripWeather onSearchThing={onSearchThing} />
-<div className="sticky top-0 z-20 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-2.5 backdrop-blur">
+<div className="sticky top-0 z-20 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-2.5 backdrop-blur lg:static lg:z-auto">
 <div className="flex items-center justify-between gap-2">
 <div className="flex items-baseline gap-2">
 <span className="text-[11px] font-bold uppercase tracking-wider text-mute-2">Взяли:</span>
@@ -215,6 +217,7 @@ cleared ? 'border-ok-mid/40 bg-ok-soft' : 'border-pine-200 bg-pine-50')}>
 </div>
 )}
 </div>
+</div>
 <div ref={flip.box} className="space-y-2 px-4 pt-3">
 {total === 0 && (
 <EmptyState icon={Backpack} title="Сборы очищены"
@@ -277,6 +280,7 @@ onEditNote={() => openSheet({ type: 'item', id: item.id })} />
 {things(total)} в поездке · {users.length} {plural(users.length, 'участник', 'участника', 'участников')} · события синхронизируются без конфликтов
 </p>
 )}
+</div>
 </div>
 </div>
 );

@@ -431,10 +431,10 @@ onClick={onClose}
 className={cx('absolute inset-0 bg-black/50 backdrop-blur-[2px] transition-opacity duration-300', shown ? 'opacity-100' : 'opacity-0')}
 />
 <div className={cx(
-'absolute bottom-0 left-0 right-0 flex max-h-[88%] flex-col rounded-t-[1.8rem] bg-paper-50 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)]',
+'absolute bottom-0 left-0 right-0 flex max-h-[88%] flex-col rounded-t-[1.8rem] bg-paper-50 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)] lg:inset-auto lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-full lg:max-w-lg lg:max-h-[85vh] lg:rounded-3xl',
 shown ? 'translate-y-0' : 'translate-y-full'
 )}>
-<div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-paper-300" />
+<div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-paper-300 lg:hidden" />
 <div className="flex shrink-0 items-center justify-between px-5 pb-1 pt-3">
 <h2 className="font-display text-base font-bold text-pine-950">{title}</h2>
 <button onClick={onClose} aria-label="Закрыть" className="grid h-9 w-9 place-items-center rounded-full bg-paper-100 text-mute-2 transition hover:bg-paper-200 active:scale-90">

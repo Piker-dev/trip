@@ -8,12 +8,13 @@ import type { CatalogSort, Category } from '../types';
 import { palette } from '../theme';
 import { Btn, Chip, EmptyState, FilterToggle, Icon, IconBtn, LocChip, Select, Sheet, SubChip } from '../components/ui';
 import { CatalogRow } from '../components/ItemRow';
+import { CatalogTable } from '../components/CatalogTable';
 import { cx, things } from '../utils/format';
 const uniqSorted = (values: (string | undefined)[]): string[] =>
 [...new Set(values.filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b, 'ru'));
 export function CatalogScreen({ query, setQuery }: { query: string; setQuery: (v: string) => void }) {
 const {
-items, categories, locations, locationIconOf, views, saveView, deleteView,
+items, categories, locations, locationIconOf, subCategories1, subCategories2, views, saveView, deleteView,
 setTake, openSheet, bulkTake, bulkDelete,
 catalogFiltersOpen, setCatalogFiltersOpen
 } = useApp();
@@ -227,7 +228,18 @@ count={items.filter((i) => i.location === l).length} onClick={() => setLocation(
 </div>
 </div>
 </div>
-<div className="space-y-3 px-4 pb-24 pt-3">
+<div className="hidden px-4 pb-8 pt-3 lg:block">
+<CatalogTable
+items={filtered}
+categories={categories}
+locations={locations}
+subCategories1={subCategories1}
+subCategories2={subCategories2}
+locationIconOf={locationIconOf}
+onEdit={(id) => openSheet({ type: 'item', id })}
+/>
+</div>
+<div className="space-y-3 px-4 pb-24 pt-3 lg:hidden">
 {selectMode && (
 <div className="anim-rise flex items-center gap-2 rounded-xl border-2 border-pine-300 bg-pine-50 px-3 py-2">
 <CheckCheck size={15} className="shrink-0 text-pine-500" />
@@ -307,7 +319,7 @@ onSelect={() => toggleSelect(item.id)}
 )}
 </div>
 {selectMode && selected.length > 0 && (
-<div className="absolute left-3 right-3 z-40 flex flex-wrap items-center gap-1.5 rounded-2xl border border-paper-200 bg-surface p-2 shadow-2xl" style={{ bottom: 'calc(88px + env(safe-area-inset-bottom))' }}>
+<div className="absolute left-3 right-3 z-40 flex flex-wrap items-center gap-1.5 rounded-2xl border border-paper-200 bg-surface p-2 shadow-2xl lg:hidden" style={{ bottom: 'calc(88px + env(safe-area-inset-bottom))' }}>
 <span className="px-1 text-[12px] font-bold text-pine-800">{things(selected.length)}</span>
 <Btn size="sm" onClick={() => { bulkTake(selected, true); exitSelect(); }}>В поездку</Btn>
 <Btn size="sm" variant="soft" onClick={() => { bulkTake(selected, false); exitSelect(); }}>Убрать</Btn>

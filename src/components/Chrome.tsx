@@ -14,7 +14,7 @@ const p = me ? palette(me.color) : null;
 const syncing = sync.phase === 'syncing';
 return (
 <header
-className="ios-standalone-top relative z-30 flex items-center justify-between gap-2 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 backdrop-blur"
+className="ios-standalone-top relative z-30 flex items-center justify-between gap-2 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 backdrop-blur lg:hidden"
 >
 <div className="flex min-w-0 items-center gap-2.5">
 <span className="brand-chip grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-md shadow-pine-600/30">
@@ -72,7 +72,7 @@ const tabs: { id: Tab; label: string; icon: NavIcon }[] = [
 ];
 return (
 <nav
-className="ios-standalone-bottom relative z-30 border-t border-paper-200 bg-paper-50/95 backdrop-blur"
+className="ios-standalone-bottom relative z-30 border-t border-paper-200 bg-paper-50/95 backdrop-blur lg:hidden"
 aria-label="Основная навигация"
 >
 <div className="grid grid-cols-3">
@@ -105,6 +105,88 @@ done ? 'bg-ok-mid text-white' : 'bg-trail-500 text-[#1c1917]'
 </nav>
 );
 }
+/* 1.1.0: боковая навигация для десктопа (>= 1024px). На мобильных скрыта. */
+export function Sidebar() {
+const { tab, setTab, items, gh, sync, pending, syncNow, online, theme, setTheme, me, openSheet } = useApp();
+const taken = items.filter((i) => i.toTake);
+const left = taken.filter((i) => !i.packed).length;
+const syncing = sync.phase === 'syncing';
+const p = me ? palette(me.color) : null;
+const tabs: { id: Tab; label: string; icon: NavIcon; badge?: number }[] = [
+{ id: 'pack', label: 'Сборы', icon: Backpack, badge: taken.length > 0 ? left : undefined },
+{ id: 'catalog', label: 'Каталог', icon: WarehouseBoxesIcon },
+{ id: 'settings', label: 'Настройки', icon: Settings }
+];
+return (
+<aside className="hidden w-64 shrink-0 flex-col border-r border-paper-200 bg-paper-50 lg:flex">
+<div className="flex items-center gap-3 px-5 pb-4 pt-6">
+<span className="brand-chip grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white shadow-md shadow-pine-600/30">
+<CompassRoseIcon size={24} />
+</span>
+<div className="min-w-0 leading-tight">
+<p className="font-display text-[15px] font-bold tracking-tight text-pine-950">В дорогу</p>
+<p className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-pine-400">сборы всей семьёй</p>
+</div>
+</div>
+<nav className="flex-1 space-y-1 px-3" aria-label="Основная навигация">
+{tabs.map((t) => {
+const on = tab === t.id;
+const I = t.icon;
+return (
+<button
+key={t.id}
+onClick={() => setTab(t.id)}
+aria-current={on ? 'page' : undefined}
+className={cx(
+'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-bold transition active:scale-[.98]',
+on ? 'bg-pine-600 text-white shadow-md shadow-pine-600/25' : 'text-mute-2 hover:bg-paper-100 hover:text-pine-700'
+)}
+>
+<I size={18} />
+<span className="flex-1 text-left">{t.label}</span>
+{t.badge !== undefined && t.badge > 0 && (
+<span className={cx('grid h-6 min-w-[24px] place-items-center rounded-full px-1.5 text-[11px] font-bold', on ? 'bg-white/20 text-white' : 'bg-trail-500 text-[#1c1917]')}>{t.badge}</span>
+)}
+</button>
+);
+})}
+</nav>
+<div className="space-y-2 border-t border-paper-200 px-3 py-4">
+<button
+onClick={() => (gh ? void syncNow() : openSheet({ type: 'sync' }))}
+aria-label={gh ? 'Обновить данные' : 'Подключить GitHub'}
+className={cx(
+'flex w-full items-center gap-2.5 rounded-xl border-2 px-3 py-2.5 text-[13px] font-bold transition active:scale-[.98]',
+sync.phase === 'error' ? 'border-danger-mid/40 bg-danger-soft text-danger-ink' : gh ? 'border-pine-200 bg-pine-50 text-pine-700 hover:border-pine-300' : 'border-paper-200 bg-surface text-mute-2 hover:border-pine-300'
+)}
+>
+{syncing ? <Spinner size={16} className="animate-spin" /> : !online ? <WifiOff size={16} /> : gh ? <RefreshCw size={16} /> : <CloudOff size={16} />}
+<span className="min-w-0 flex-1 truncate text-left">{gh ? 'Синхронизация' : 'Подключить GitHub'}</span>
+{pending > 0 && (
+<span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-trail-500 px-1 text-[10px] font-bold text-[#1c1917]">{pending}</span>
+)}
+</button>
+<button
+onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+aria-label={theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}
+className="flex w-full items-center gap-2.5 rounded-xl border-2 border-paper-200 bg-surface px-3 py-2.5 text-[13px] font-bold text-mute-2 transition hover:border-pine-300 active:scale-[.98]"
+>
+{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+<span className="flex-1 text-left">{theme === 'dark' ? 'Светлая тема' : 'Тёмная тема'}</span>
+</button>
+<button
+onClick={() => openSheet({ type: 'profile' })}
+aria-label="Сменить участника"
+className="flex w-full items-center gap-2.5 rounded-xl border-2 border-paper-200 bg-surface px-3 py-2.5 text-[13px] font-bold transition hover:border-pine-300 active:scale-[.98]"
+>
+{me ? <Avatar user={me} size={24} /> : <span className="grid h-6 w-6 place-items-center rounded-full bg-paper-300 text-[10px] text-mute-3">?</span>}
+<span className="min-w-0 flex-1 truncate text-left text-pine-950">{me?.name ?? 'Профиль'}</span>
+</button>
+</div>
+</aside>
+);
+}
+
 export function StatusStrip() {
 const { online, sync, gh, pending, openSheet } = useApp();
 const [installEvent, setInstallEvent] = useState<{ prompt: () => void } | null>(null);
