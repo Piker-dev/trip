@@ -274,7 +274,7 @@ const go = (p: string, i: RequestInit): Promise<Response> =>
 rawRequest(...([cfg, p, i, ...args.slice(3)] as unknown as Parameters<typeof rawRequest>));
 /* no-cache GET без кастомных query-параметров; при CORS/сетевом сбое — повтор без заголовка. */
 const probe = async (p: string): Promise<Response | null> => {
-try { return await go(p, { method: 'GET', headers: { 'Cache-Control': 'no-cache' } }); }
+try { return await go(p, { method: 'GET', headers: { } }); }
 catch { try { return await go(p, { method: 'GET' }); } catch { return null; } }
 };
 
