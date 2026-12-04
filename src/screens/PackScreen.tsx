@@ -241,6 +241,7 @@ filter === 'mine'
 <p data-flip="__hdr" className="px-1 text-[11px] font-bold uppercase tracking-[0.14em] text-pine-500">
 Осталось собрать · {active.length}{hashOn ? ' под фильтр' : ''}
 </p>
+<div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2.5 lg:space-y-0">
 {active.map((item, i) => (
 <PackRow key={item.id} item={item} category={categoryOf(item.category)} users={users} index={i}
 noteOpen={noteOpen === item.id}
@@ -249,6 +250,7 @@ onToggle={() => setPacked(item.id, !item.packed)}
 onBadge={() => openSheet({ type: 'assign', id: item.id })}
 onEditNote={() => openSheet({ type: 'item', id: item.id })} />
 ))}
+</div>
 </>
 )}
 {active.length === 0 && packedList.length > 0 && !done && (filter !== 'all' || hashOn) && (
@@ -262,6 +264,7 @@ className="flex w-full items-center gap-2 px-1 pb-1 pt-3 text-[11px] font-bold u
 <span className="h-px flex-1 bg-paper-300" />
 <ChevronDown size={15} className={cx('transition-transform duration-300', collapsedPacked && '-rotate-90')} />
 </button>
+<div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-2.5 lg:space-y-0">
 {!collapsedPacked && packedList.map((item, i) => (
 <PackRow key={item.id} item={item} category={categoryOf(item.category)} users={users} index={i}
 noteOpen={noteOpen === item.id}
@@ -270,6 +273,7 @@ onToggle={() => setPacked(item.id, !item.packed)}
 onBadge={() => openSheet({ type: 'assign', id: item.id })}
 onEditNote={() => openSheet({ type: 'item', id: item.id })} />
 ))}
+</div>
 </>
 )}
 <Btn variant="ghost" size="sm" icon={Plus} className="mx-auto mt-3 flex rounded-full" onClick={() => onSearchThing('__new__')}>

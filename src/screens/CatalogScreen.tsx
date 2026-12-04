@@ -161,7 +161,7 @@ className="h-11 w-full rounded-xl border-2 border-paper-200 bg-surface pl-9 pr-9
 {sorted.length}
 </span>
 </div>
-<div className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4" role="group" aria-label="Категории">
+<div className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap" role="group" aria-label="Категории">
 <Chip active={category === 'all'} onClick={() => pickCategory('all')} count={items.length} icon="tag">Все</Chip>
 {categories.map((c) => (
 <Chip key={c.id} active={category === c.id} icon={c.icon} count={items.filter((i) => i.category === c.id).length}
@@ -173,7 +173,7 @@ onClick={() => pickCategory(c.id)}>
 {sub1Options.length > 0 && (
 <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 1">
 <Tag size={13} className="shrink-0 text-pine-400" />
-<div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+<div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap">
 <SubChip active={sub1 === 'all'} label="Все" count={sub1Base.length} onClick={() => setSub1('all')} />
 {sub1Options.map((s) => (
 <SubChip key={s} active={sub1 === s} label={s} count={countSub1(s)} onClick={() => setSub1(sub1 === s ? 'all' : s)} />
@@ -184,7 +184,7 @@ onClick={() => pickCategory(c.id)}>
 {sub2Options.length > 0 && (
 <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 2">
 <Layers size={13} className="shrink-0 text-pine-400" />
-<div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+<div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap">
 <SubChip active={sub2 === 'all'} label="Все" count={sub2Base.length} onClick={() => setSub2('all')} />
 {sub2Options.map((s) => (
 <SubChip key={s} active={sub2 === s} label={s} count={countSub2(s)} onClick={() => setSub2(sub2 === s ? 'all' : s)} />
@@ -194,7 +194,7 @@ onClick={() => pickCategory(c.id)}>
 )}
 <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Места хранения">
 <MapPin size={13} className="shrink-0 text-mute-1" />
-<div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4">
+<div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap">
 <LocChip active={location === 'all'} onClick={() => setLocation('all')} icon="pin">Везде</LocChip>
 {locations.map((l) => (
 <LocChip key={l} active={location === l} icon={locationIconOf(l)}

@@ -115,7 +115,7 @@ item.packed
 </button>
 <div className="min-w-0 flex-1">
 <p className={cx('line-clamp-2 break-words leading-snug text-[15px] font-semibold transition-colors', item.packed ? 'text-pine-400' : 'text-pine-950')}>
-<span className="strike">{item.name}</span>
+<span>{item.name}</span>
 </p>
 <div className="mt-1 flex flex-wrap items-center gap-x-1 gap-y-1 text-[11px] font-medium text-mute-2">
 {item.code && <span className="font-mono text-mute-1">#{item.code}</span>}

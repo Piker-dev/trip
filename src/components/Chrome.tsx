@@ -113,8 +113,8 @@ const left = taken.filter((i) => !i.packed).length;
 const syncing = sync.phase === 'syncing';
 const p = me ? palette(me.color) : null;
 const tabs: { id: Tab; label: string; icon: NavIcon; badge?: number }[] = [
-{ id: 'pack', label: 'Сборы', icon: Backpack, badge: taken.length > 0 ? left : undefined },
 { id: 'catalog', label: 'Каталог', icon: WarehouseBoxesIcon },
+{ id: 'pack', label: 'Сборы', icon: Backpack, badge: taken.length > 0 ? left : undefined },
 { id: 'settings', label: 'Настройки', icon: Settings }
 ];
 return (
