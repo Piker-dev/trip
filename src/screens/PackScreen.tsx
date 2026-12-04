@@ -85,6 +85,7 @@ if (scrollRaf.current) return;
 scrollRaf.current = requestAnimationFrame(() => { scrollRaf.current = 0; flip.measure(); });
 };
 const clearTags = () => { setTagCats([]); setTagSub1([]); setTagSub2([]); setTagLocs([]); };
+const resetFilters = () => { setFilter('all'); clearTags(); };
 const toggleCat = (id: string) => setTagCats((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 const toggleSub1 = (v: string) => setTagSub1((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v]));
 const toggleSub2 = (v: string) => setTagSub2((s) => (s.includes(v) ? s.filter((x) => x !== v) : [...s, v]));
@@ -95,7 +96,7 @@ const sub2Count = (v: string) => taken.filter((i) => (i.subCategory2 ?? '') === 
 const locCount = (l: string) => taken.filter((i) => i.location === l && catOk(i.category) && sub1Ok(i) && sub2Ok(i) && segOk(i)).length;
 return (
 <div onScroll={onScroll}>
-<div className="lg:grid lg:grid-cols-[400px_1fr] lg:items-start lg:gap-6">
+<div className="lg:grid lg:grid-cols-[360px_minmax(0,672px)_320px] xl:grid-cols-[380px_minmax(0,672px)_350px] lg:gap-5 lg:items-start">
 <div className="lg:sticky lg:top-4">
 <div className="flex gap-2 px-4 pt-3">
 <button onClick={() => openSheet({ type: 'archive' })} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border-2 border-paper-200 bg-surface text-[13px] font-bold text-pine-800 transition hover:border-pine-300 active:scale-[.97]">
@@ -112,7 +113,7 @@ total === 0 ? 'cursor-not-allowed bg-paper-300 text-mute-1' : done ? 'bg-ok-mid 
 </button>
 </div>
 <TripWeather onSearchThing={onSearchThing} />
-<div className="sticky top-0 z-20 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-2.5 backdrop-blur lg:static lg:z-auto">
+<div className="sticky top-0 z-20 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-2.5 backdrop-blur lg:static lg:z-auto lg:mx-4 lg:mt-3 lg:rounded-2xl lg:border lg:bg-surface lg:pb-3 lg:pt-3 lg:shadow-card lg:backdrop-blur-none">
 <div className="flex items-center justify-between gap-2">
 <div className="flex items-baseline gap-2">
 <span className="text-[11px] font-bold uppercase tracking-wider text-mute-2">Взяли:</span>
@@ -128,12 +129,12 @@ total === 0 ? 'cursor-not-allowed bg-paper-300 text-mute-1' : done ? 'bg-ok-mid 
 ) : (
 <span className="rounded-full bg-trail-100 px-2.5 py-1 text-xs font-bold text-trail-700">осталось {total - packedTotal}</span>
 )}
-<FilterToggle size="sm" open={packFiltersOpen} active={filtersActive} onClick={() => setPackFiltersOpen(!packFiltersOpen)} />
+<span className="lg:hidden"><FilterToggle size="sm" open={packFiltersOpen} active={filtersActive} onClick={() => setPackFiltersOpen(!packFiltersOpen)} /></span>
 </div>
 </div>
 <ProgressTrail packed={packedTotal} total={total} done={done} />
 {/* Сворачиваемый блок: Все / Мои / Ничьи + ленты хештегов. */}
-<div className={cx('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.22,1,.36,1)]', packFiltersOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+<div className={cx('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.22,1,.36,1)] lg:hidden', packFiltersOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
 <div className={cx('overflow-hidden transition-[opacity,visibility] duration-300', packFiltersOpen ? 'visible opacity-100' : 'invisible opacity-0')}>
 <div className="mt-2.5">
 <Segmented<PackFilter>
@@ -284,6 +285,106 @@ onEditNote={() => openSheet({ type: 'item', id: item.id })} />
 {things(total)} в поездке · {users.length} {plural(users.length, 'участник', 'участника', 'участников')} · события синхронизируются без конфликтов
 </p>
 )}
+</div>
+{/* 1.1.3: правая закреплённая колонка «Фильтры» — только ПК (lg:). Мобильный блок фильтров не изменён. */}
+<div className="hidden lg:block lg:sticky lg:top-4 lg:pr-4">
+<div className="rounded-2xl border border-paper-200 bg-surface p-3 shadow-card">
+<div className="flex items-center justify-between gap-2 px-0.5 pb-2">
+<p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-pine-500">
+<Filter size={13} />Фильтры
+</p>
+{filtersActive && (
+<button onClick={resetFilters} className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold text-mute-2 underline underline-offset-2 transition hover:bg-paper-100 hover:text-pine-600">
+Сбросить
+</button>
+)}
+</div>
+<Segmented<PackFilter>
+value={filter}
+onChange={setFilter}
+options={[
+{ value: 'all', label: 'Все', count: counts.all },
+{ value: 'mine', label: 'Мои', count: counts.mine },
+{ value: 'none', label: 'Ничьи', count: counts.none }
+]}
+accent={filter === 'mine' && me ? { background: palette(me.color).bg, color: palette(me.color).fg } : undefined}
+/>
+{total === 0 && (
+<p className="mt-2.5 rounded-xl bg-paper-100 px-2.5 py-2 text-[11px] font-semibold leading-relaxed text-mute-2">
+Список поездки пуст — отметьте вещи в каталоге, и здесь появятся хештеги.
+</p>
+)}
+{total > 0 && (
+<div className="mt-2.5 space-y-2.5">
+<div role="group" aria-label="Хештеги категорий">
+<p className="mb-1 flex items-center gap-1.5 px-0.5 text-[10px] font-bold uppercase tracking-wider text-mute-1">
+<Tag size={12} className="shrink-0" />Категории
+</p>
+<div className="flex flex-wrap gap-1.5">
+{categories.map((c) => {
+const p = palette(c.color);
+return (
+<HashChip key={c.id} active={activeCats.includes(c.id)} label={c.name} icon={c.icon}
+count={catCount(c.id)} fg={p.fg} dot={p.dot} onClick={() => toggleCat(c.id)} />
+);
+})}
+</div>
+</div>
+{sub1Options.length > 0 && (
+<div role="group" aria-label="Хештеги подкатегории 1">
+<p className="mb-1 flex items-center gap-1.5 px-0.5 text-[10px] font-bold uppercase tracking-wider text-pine-400">
+<Tag size={12} className="shrink-0" />Подкатегория 1
+</p>
+<div className="flex flex-wrap gap-1.5">
+{sub1Options.map((s) => (
+<SubChip key={s} active={tagSub1.includes(s)} label={s} count={sub1Count(s)} onClick={() => toggleSub1(s)} />
+))}
+</div>
+</div>
+)}
+{sub2Options.length > 0 && (
+<div role="group" aria-label="Хештеги подкатегории 2">
+<p className="mb-1 flex items-center gap-1.5 px-0.5 text-[10px] font-bold uppercase tracking-wider text-pine-400">
+<Layers size={12} className="shrink-0" />Подкатегория 2
+</p>
+<div className="flex flex-wrap gap-1.5">
+{sub2Options.map((s) => (
+<SubChip key={s} active={tagSub2.includes(s)} label={s} count={sub2Count(s)} onClick={() => toggleSub2(s)} />
+))}
+</div>
+</div>
+)}
+<div role="group" aria-label="Хештеги мест хранения">
+<p className="mb-1 flex items-center gap-1.5 px-0.5 text-[10px] font-bold uppercase tracking-wider text-mute-1">
+<MapPin size={12} className="shrink-0" />Места хранения
+</p>
+<div className="flex flex-wrap gap-1.5">
+{locations.map((l) => (
+<HashChip key={l} active={tagLocs.includes(l)} label={l} icon={locationIconOf(l)}
+count={locCount(l)} fg="#2b4c5e" dot="#2b4c5e" onClick={() => toggleLoc(l)} />
+))}
+</div>
+</div>
+</div>
+)}
+{hashOn && (
+<div className={cx('anim-rise mt-2.5 flex flex-wrap items-center gap-1.5 rounded-xl border px-2 py-1.5',
+cleared ? 'border-ok-mid/40 bg-ok-soft' : 'border-pine-200 bg-pine-50')}>
+{cleared ? <CheckCheck size={13} className="shrink-0 text-ok-mid" /> : <Filter size={13} className="shrink-0 text-pine-500" />}
+<p className={cx('min-w-0 flex-1 break-words text-[11px] font-bold leading-snug', cleared ? 'text-ok-ink' : 'text-pine-800')}>
+{tagLabel} · {cleared ? 'всё собрано' : 'собрано ' + packedList.length + ' из ' + shown}
+</p>
+{active.length > 0 && (
+<button onClick={() => bulkPack(active.map((i) => i.id))} className="flex h-7 shrink-0 items-center gap-1 rounded-lg bg-pine-600 px-2 text-[11px] font-bold text-white shadow-sm transition hover:bg-pine-500 active:scale-95">
+<CheckCheck size={12} />Взять все {active.length}
+</button>
+)}
+<button onClick={clearTags} aria-label="Сбросить хештеги" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-mute-2 transition hover:bg-paper-200 active:scale-90">
+<X size={13} />
+</button>
+</div>
+)}
+</div>
 </div>
 </div>
 </div>

@@ -116,12 +116,13 @@ const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : n
 const [sync, setSync] = useState<SyncState>({ phase: 'local', lastSync: null, error: null, needsInit: false, repoLabel: null });
 const [weather, setWeather] = useState<WeatherState>(EMPTY_WEATHER);
 const [views, setViews] = useState<SavedView[]>([]);
-/* 1.0.9: свёрнутость панелей фильтров хранится в localStorage и переживает перезапуск. */
+/* 1.0.9: свёрнутость панелей фильтров хранится в localStorage и переживает перезапуск.
+   1.1.3: для новых устройств панели свёрнуты по умолчанию (false); сохранённый выбор пользователя приоритетнее. */
 const [catalogFiltersOpen, setCatalogFiltersOpenState] = useState<boolean>(() => {
-try { const v = localStorage.getItem('vd:filters:catalog'); return v === null ? true : v !== 'false'; } catch { return true; }
+try { const v = localStorage.getItem('vd:filters:catalog'); return v === null ? false : v !== 'false'; } catch { return false; }
 });
 const [packFiltersOpen, setPackFiltersOpenState] = useState<boolean>(() => {
-try { const v = localStorage.getItem('vd:filters:pack'); return v === null ? true : v !== 'false'; } catch { return true; }
+try { const v = localStorage.getItem('vd:filters:pack'); return v === null ? false : v !== 'false'; } catch { return false; }
 });
 const setCatalogFiltersOpen = useCallback((v: boolean) => {
 setCatalogFiltersOpenState(v);
