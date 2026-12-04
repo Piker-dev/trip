@@ -23,7 +23,7 @@ const [viewName, setViewName] = useState('');
 const filtered = useMemo(() => {
 const q = query.trim().toLowerCase();
 return items.filter((i) => {
-const okQ = !q || (i.name + ' ' + i.note + ' ' + i.location).toLowerCase().includes(q);
+const okQ = !q || (i.name + ' ' + i.note + ' ' + i.location + ' ' + (i.code ?? '')).toLowerCase().includes(q);
 const okC = category === 'all' || i.category === category;
 const okL = location === 'all' || i.location === location;
 return okQ && okC && okL;
@@ -38,6 +38,7 @@ const list = [...filtered];
 if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 else if (sort === 'take') list.sort((a, b) => Number(b.toTake) - Number(a.toTake) || a.name.localeCompare(b.name, 'ru'));
 else if (sort === 'location') list.sort((a, b) => a.location.localeCompare(b.location, 'ru') || a.name.localeCompare(b.name, 'ru'));
+else if (sort === 'popular') list.sort((a, b) => (b.tripsCount ?? 0) - (a.tripsCount ?? 0) || a.name.localeCompare(b.name, 'ru'));
 else list.sort((a, b) => catIndex(a.category) - catIndex(b.category) || a.name.localeCompare(b.name, 'ru'));
 return list;
 }, [filtered, sort, categories]);
@@ -91,7 +92,7 @@ onClick={() => (selectMode ? exitSelect() : setSelectMode(true))} />
 <input
 value={query}
 onChange={(e) => { setQuery(e.target.value); if (e.target.value.trim()) setCollapsed({}); }}
-placeholder="Поиск по базе и заметкам…"
+placeholder="Поиск по базе, номеру и заметкам…"
 aria-label="Поиск по базе"
 className="h-11 w-full rounded-xl border-2 border-paper-200 bg-surface pl-9 pr-9 text-[15px] font-medium text-pine-950 placeholder:text-mute-1 outline-none transition focus:border-pine-500"
 />
@@ -112,6 +113,7 @@ className="h-11 w-full rounded-xl border-2 border-paper-200 bg-surface pl-9 pr-9
 <option value="name">По названию</option>
 <option value="take">Сначала в поездке</option>
 <option value="location">По месту</option>
+<option value="popular">По популярности</option>
 </Select>
 <ChevronDown size={15} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-mute-1" />
 </div>
@@ -158,7 +160,8 @@ onClick={() => { setCategory(c.id); setCollapsed((m) => ({ ...m, [c.id]: false }
 </div>
 )}
 </div>
-<div className="space-y-3 px-4 pt-3">
+{/* pb-24: запас снизу, чтобы плавающая кнопка «+» не перекрывала подсказку. */}
+<div className="space-y-3 px-4 pb-24 pt-3">
 {selectMode && (
 <div className="anim-rise flex items-center gap-2 rounded-xl border-2 border-pine-300 bg-pine-50 px-3 py-2">
 <CheckCheck size={15} className="shrink-0 text-pine-500" />
@@ -233,7 +236,7 @@ onSelect={() => toggleSelect(item.id)}
 })}
 {sorted.length > 0 && (
 <p className="flex items-center justify-center gap-1.5 pt-1 text-[11px] font-semibold text-mute-1">
-<Plus size={12} />Новые вещи добавляются кнопкой «Вещь» справа внизу
+<Plus size={12} />Новые вещи добавляются кнопкой «+» внизу
 </p>
 )}
 </div>
@@ -259,10 +262,12 @@ onConfirm: () => { bulkDelete(selected); exitSelect(); }
 {!selectMode && (
 <button
 onClick={() => openSheet({ type: 'item', presetCategory: category !== 'all' ? category : undefined })}
-className="absolute right-4 z-30 flex h-12 items-center gap-2 rounded-full bg-pine-700 pl-4 pr-5 text-[15px] font-bold text-white shadow-xl shadow-black/40 transition hover:bg-pine-600 active:scale-95"
+aria-label="Добавить вещь"
+title="Добавить вещь"
+className="absolute right-4 z-30 grid h-13 w-13 place-items-center rounded-full bg-pine-700 text-white shadow-xl shadow-black/40 transition hover:bg-pine-600 active:scale-95"
 style={{ bottom: 'calc(92px + env(safe-area-inset-bottom))' }}
 >
-<Plus size={19} strokeWidth={2.5} />Вещь
+<Plus size={24} strokeWidth={2.5} />
 </button>
 )}
 <Sheet open={saveOpen} onClose={() => setSaveOpen(false)} title="Сохранить вид">

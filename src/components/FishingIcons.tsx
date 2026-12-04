@@ -19,7 +19,7 @@ className,
 style,
 'aria-hidden': ariaHidden ?? ('true' as const)
 });
-/* Удочка с леской и поплавком — линейный стиль Lucide, strokeWidth 2. */
+/* Удочка с леской, поплавком и крючком — линейный стиль Lucide, strokeWidth 2. */
 export function FishingRodIcon({ size = 24, className, style, strokeWidth = 2, ...rest }: FishingIconProps) {
 return (
 <svg {...svgBase(Number(size), className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
@@ -61,14 +61,46 @@ return (
 </svg>
 );
 }
-/* Главная иконка 1.0.4: классическая туристическая палатка A-образного силуэта.
-   Широкий треугольник с вырезанным входом (fill-rule: evenodd) + линия земли.
-   Никаких котелков, треног и торчащих стоек — читается даже в 20 пикселей. */
+/* Логотип 1.0.4 «классическая палатка» — сохранён для совместимости (декор виджета погоды). */
 export function TentCampIcon({ size = 24, className, style, strokeWidth = 2, ...rest }: FishingIconProps) {
 return (
 <svg {...svgBase(Number(size), className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
 <path d="M12 4.9 3.75 18.4h16.5Z M12 10.1 8.25 18.4h7.5Z" fill="currentColor" fillRule="evenodd" stroke="none" />
 <path d="M3.4 18.4h17.2" />
+</svg>
+);
+}
+/* Главный логотип 1.0.5 «Ретро Роза ветров»:
+четыре длинных основных луча и четыре коротких диагональных; каждый луч разделён
+по оси на светлую и золотую грань (в монохроме — прозрачностью), в центре медальон
+с тёмной точкой. Крупные контрастные грани — читается даже в 20 пикселей. */
+export function CompassRoseIcon({ size = 24, className, style, ...rest }: FishingIconProps) {
+const s = Number(size);
+const angles = [0, 90, 180, 270];
+return (
+<svg
+width={s}
+height={s}
+viewBox="0 0 24 24"
+fill="none"
+className={className}
+style={style}
+aria-hidden={rest['aria-hidden'] ?? 'true'}
+>
+{angles.map((a) => (
+<g key={'diag-' + a} transform={'rotate(' + a + ' 12 12)'}>
+<path d="M16.7 7.3 10.8 10.8 12 12Z" fill="currentColor" />
+<path d="M16.7 7.3 13.2 13.2 12 12Z" fill="currentColor" fillOpacity={0.55} />
+</g>
+))}
+{angles.map((a) => (
+<g key={'main-' + a} transform={'rotate(' + a + ' 12 12)'}>
+<path d="M12 2.25 9.75 12 12 12Z" fill="currentColor" />
+<path d="M12 2.25 14.25 12 12 12Z" fill="currentColor" fillOpacity={0.55} />
+</g>
+))}
+<path d="M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6Z M12 10.1a1.9 1.9 0 1 1 0 3.8 1.9 1.9 0 1 1 0-3.8Z" fill="currentColor" fillRule="evenodd" />
+<circle cx="12" cy="12" r="0.9" fill="currentColor" />
 </svg>
 );
 }

@@ -47,20 +47,12 @@ chunk('IDAT', deflateSync(raw, { level: 9 })),
 chunk('IEND', Buffer.alloc(0))
 ]);
 }
-/* ── Палитра 1.0.4: сплошной тёмно-зелёный фон + белые линии ── */
+/* ── Палитра 1.0.5: тёмно-зелёный фон, кремовые и винтажно-золотые грани ── */
 const BG = [28, 69, 50];
 const CREAM = [246, 242, 232];
+const GOLD = [224, 159, 62];
+const DARK = [13, 43, 29];
 /* ── Геометрия в пространстве 64x64 (идентична public/icon.svg) ── */
-function segDistSq(px, py, ax, ay, bx, by) {
-const dx = bx - ax;
-const dy = by - ay;
-const len2 = dx * dx + dy * dy;
-let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
-t = t < 0 ? 0 : t > 1 ? 1 : t;
-const qx = px - (ax + dx * t);
-const qy = py - (ay + dy * t);
-return qx * qx + qy * qy;
-}
 function inTri(px, py, ax, ay, bx, by, cx, cy) {
 const d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by);
 const d2 = (px - cx) * (by - cy) - (bx - cx) * (py - cy);
@@ -69,14 +61,46 @@ const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
 const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
 return !(hasNeg && hasPos);
 }
+/* Поворот на k×90° по часовой стрелке вокруг центра (32,32). */
+const rot = (p, k) => {
+let x = p[0];
+let y = p[1];
+for (let i = 0; i < k; i++) {
+const nx = 64 - y;
+const ny = x;
+x = nx;
+y = ny;
+}
+return [x, y];
+};
+/* Основной луч (север): светлая и золотая грани, разделённые осью. */
+const MAIN_CREAM = [[32, 6], [26, 32], [32, 32]];
+const MAIN_GOLD = [[32, 6], [38, 32], [32, 32]];
+/* Диагональный короткий луч (северо-восток). */
+const DIAG_CREAM = [[44.5, 19.5], [28.8, 28.8], [32, 32]];
+const DIAG_GOLD = [[44.5, 19.5], [35.2, 35.2], [32, 32]];
+const TRIS = [];
+for (let k = 0; k < 4; k++) {
+TRIS.push({ pts: DIAG_CREAM.map((p) => rot(p, k)), c: CREAM });
+TRIS.push({ pts: DIAG_GOLD.map((p) => rot(p, k)), c: GOLD });
+}
+for (let k = 0; k < 4; k++) {
+TRIS.push({ pts: MAIN_CREAM.map((p) => rot(p, k)), c: CREAM });
+TRIS.push({ pts: MAIN_GOLD.map((p) => rot(p, k)), c: GOLD });
+}
 function sample64(x, y) {
 let c = BG;
-/* палатка: широкий белый равнобедренный треугольник */
-if (inTri(x, y, 32, 13, 10, 49, 54, 49)) c = CREAM;
-/* вход: тёмно-зелёный треугольник, «вырезанный» внутри палатки */
-if (inTri(x, y, 32, 27, 22, 49, 42, 49)) c = BG;
-/* земля: толстая горизонтальная линия основания (5/64 = 7.8% холста) */
-if (segDistSq(x, y, 9, 49, 55, 49) <= 6.25) c = CREAM;
+for (const t of TRIS) {
+const p = t.pts;
+if (inTri(x, y, p[0][0], p[0][1], p[1][0], p[1][1], p[2][0], p[2][1])) c = t.c;
+}
+/* Центральный медальон: золотое кольцо, кремовое поле, тёмная точка. */
+const dx = x - 32;
+const dy = y - 32;
+const d2 = dx * dx + dy * dy;
+if (d2 <= 64) c = GOLD;
+if (d2 <= 36) c = CREAM;
+if (d2 <= 7.84) c = DARK;
 return c;
 }
 /* ── Рендер: суперсэмплинг 4x, сплошной фон (alpha = 255) ── */

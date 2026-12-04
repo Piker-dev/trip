@@ -1,12 +1,12 @@
 import type { Category, Item } from '../types';
 import { uid } from './format';
-const HEADER = ['Название', 'Категория', 'Место хранения', 'Количество', 'Комментарий'];
+const HEADER = ['ID', 'Название', 'Категория', 'Место хранения', 'Количество', 'Поездок', 'Комментарий'];
 /* Кавычки экранируют всё: переносы строк, точки с запятой и сами кавычки внутри комментария. */
-const esc = (v: string): string => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+const esc = (v: string | number): string => '"' + String(v ?? '').replace(/"/g, '""') + '"';
 export function buildCsv(items: Item[], categories: Category[]): string {
-const nameOf = (id: string) => categories.find((c) => c.id === id)?.name ?? 'Без категории';
+const nameOf = (id: string) => categories.find((c) => c.id === id)?.name ?? 'Разное';
 const rows = items.map((i) =>
-[i.name, nameOf(i.category), i.location, String(i.quantity ?? 1), i.note ?? ''].map((v) => esc(String(v ?? ''))).join(';')
+[i.code ?? '', i.name, nameOf(i.category), i.location, i.quantity ?? 1, i.tripsCount ?? 0, i.note ?? ''].map(esc).join(';')
 );
 return '\uFEFF' + [HEADER.join(';'), ...rows].join('\r\n');
 }
@@ -44,7 +44,7 @@ return rows.filter((r) => r.some((c) => c.trim() !== ''));
 }
 export interface CsvImport { items: Item[]; newCategories: Category[]; skipped: number; }
 const ROTATION: Category['color'][] = ['cyan', 'violet', 'amber', 'lime', 'red', 'blue', 'pink', 'green'];
-export function csvToItems(text: string, categories: Category[]): CsvImport {
+export function csvToItems(text: string, categories: Category[], usedCodes: Iterable<string> = []): CsvImport {
 const rows = parseCsv(text);
 if (!rows.length) return { items: [], newCategories: [], skipped: 0 };
 const head = rows[0].map((h) => h.trim().toLowerCase());
@@ -56,16 +56,19 @@ if (i >= 0) return i;
 return -1;
 };
 const hasHeader = idxOf('название', 'name') >= 0;
-const iCat = hasHeader ? idxOf('категория', 'category') : 0;
+/* Старые файлы без ID читаются тоже: колонки ищутся по заголовкам. */
+const iCode = hasHeader ? idxOf('id', 'код', 'номер') : -1;
 const iName = hasHeader ? idxOf('название', 'name') : 1;
+const iCat = hasHeader ? idxOf('категория', 'category') : 0;
 const iLoc = hasHeader ? idxOf('место хранения', 'storage', 'место') : 2;
 const iQty = hasHeader ? idxOf('количество', 'кол-во', 'qty', 'quantity') : -1;
-const iNote = hasHeader ? idxOf('комментарий', 'заметка', 'note', 'comment') : -1;
+const iTrips = hasHeader ? idxOf('поездок', 'поездки', 'trips', 'tripscount') : -1;
+const iNote = hasHeader ? idxOf('комментарий', 'заметка', 'note', 'comment') : 3;
 const cell = (r: string[], i: number) => (i >= 0 ? String(r[i] ?? '').trim() : '');
 const byName = new Map(categories.map((c) => [c.name.toLowerCase(), c.id]));
 const newCategories: Category[] = [];
 const catId = (name: string): string => {
-const clean = name || 'Без категории';
+const clean = name || 'Разное';
 const key = clean.toLowerCase();
 const found = byName.get(key);
 if (found) return found;
@@ -74,20 +77,28 @@ newCategories.push({ id, name: clean, icon: 'tag', color: ROTATION[newCategories
 byName.set(key, id);
 return id;
 };
+const used = new Set<string>(usedCodes);
 let skipped = 0;
 const items: Item[] = [];
 for (const r of hasHeader ? rows.slice(1) : rows) {
 const name = cell(r, iName);
 if (!name) { skipped++; continue; }
-const qtyRaw = parseInt(cell(r, iQty).replace(',', '.'), 10);
-const quantity = Number.isFinite(qtyRaw) && qtyRaw > 0 ? qtyRaw : 1;
+const qtyRaw = Math.round(parseFloat(cell(r, iQty).replace(',', '.')));
+const quantity = Number.isFinite(qtyRaw) && qtyRaw > 0 ? Math.min(qtyRaw, 9999) : 1;
+const tripsRaw = Math.round(parseFloat(cell(r, iTrips).replace(',', '.')));
+const tripsCount = Number.isFinite(tripsRaw) && tripsRaw > 0 ? Math.min(tripsRaw, 9999) : 0;
+const codeRaw = cell(r, iCode);
+const code = /^[1-9]\d{4}$/.test(codeRaw) && !used.has(codeRaw) ? codeRaw : undefined;
+if (code) used.add(code);
 items.push({
 id: uid(),
+code,
 name,
 category: catId(cell(r, iCat)),
 location: cell(r, iLoc) || 'Дом',
 note: cell(r, iNote),
 quantity,
+tripsCount,
 toTake: false,
 assignedTo: null,
 packed: false,

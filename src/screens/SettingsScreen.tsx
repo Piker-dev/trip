@@ -1,17 +1,17 @@
 import { useRef, useState } from 'react';
 import {
 Archive, Download, Flag, Github, GripVertical, Moon, Package, Palette, Pencil,
-QrCode, Sun, Tag, Trash2, Upload, Users
+QrCode, Sun, Tag, Trash2, Upload, Users, Warehouse
 } from 'lucide-react';
 import { useApp } from '../store';
 import type { ThemeMode } from '../types';
-import { palette } from '../theme';
+import { LOCATION_ICONS, palette } from '../theme';
 import { Avatar, Btn, Icon, IconBtn, SectionTitle, Segmented } from '../components/ui';
 import { cx, fmtAgo, things } from '../utils/format';
 export function SettingsScreen() {
 const {
 items, categories, users, me, trips, locations, theme, setTheme,
-gh, sync, pending, online, openSheet, setMe, reorderCategories,
+gh, sync, pending, online, openSheet, setMe, deleteUser, reorderCategories,
 exportCsv, importCsv
 } = useApp();
 const fileRef = useRef<HTMLInputElement>(null);
@@ -89,9 +89,10 @@ const on = me?.id === u.id;
 const assigned = items.filter((i) => i.toTake && i.assignedTo === u.id).length;
 const packed = items.filter((i) => i.toTake && i.packedBy === u.id).length;
 return (
-<button key={u.id} onClick={() => setMe(u.id)}
-className={cx('flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[.98]',
-on ? 'border-pine-500 bg-pine-50' : 'border-paper-200 bg-surface hover:border-pine-200')}>
+<div key={u.id}
+className={cx('flex items-center gap-1 rounded-2xl border-2 p-2.5 transition',
+on ? 'border-pine-500 bg-pine-50' : 'border-paper-200 bg-surface')}>
+<button onClick={() => setMe(u.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left transition active:scale-[.98]">
 <Avatar user={u} size={40} ring />
 <span className="min-w-0 flex-1">
 <span className="block truncate text-[15px] font-bold text-pine-950">{u.name}</span>
@@ -100,6 +101,16 @@ on ? 'border-pine-500 bg-pine-50' : 'border-paper-200 bg-surface hover:border-pi
 <span className={cx('grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 text-[11px] font-bold',
 on ? 'border-pine-600 bg-pine-600 text-white' : 'border-paper-300 text-transparent')}>✓</span>
 </button>
+<IconBtn icon={Trash2} label={'Удалить участника ' + u.name} tone="danger"
+onClick={() => openSheet({
+type: 'confirm',
+title: 'Удалить участника?',
+text: 'Профиль «' + u.name + '» будет удалён. Назначенные ему вещи станут ничьими, а отметки «Взяли» с его именем снимутся. Каталог вещей не изменится.',
+confirmLabel: 'Удалить участника',
+danger: true,
+onConfirm: () => deleteUser(u.id)
+})} />
+</div>
 );
 })}
 <Btn block variant="outline" onClick={() => openSheet({ type: 'profile' })}>Создать свой профиль</Btn>
@@ -152,7 +163,33 @@ aria-label={'Переместить ' + c.name}
 <Btn block variant="outline" onClick={() => openSheet({ type: 'category' })}>Добавить категорию</Btn>
 <p className="px-1 text-[11px] leading-relaxed text-mute-1">
 Новую категорию можно создать и прямо в форме вещи — кнопка «Своя». Удаление переносит вещи в другую категорию, а не теряет их.
-Места хранения: {locations.join(', ')} — новое место вводится в карточке вещи.
+При импорте CSV неизвестные категории создаются автоматически — иконки вы назначаете сами.
+</p>
+</section>
+<section className="space-y-2">
+<SectionTitle icon={Warehouse}>Места хранения</SectionTitle>
+<div className="space-y-2">
+{locations.map((l) => {
+const count = items.filter((i) => i.location === l).length;
+return (
+<div key={l} className="flex items-center gap-2 rounded-2xl border border-paper-200 bg-surface p-2.5 shadow-card">
+<span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-pine-100 text-pine-500">
+<Icon name={LOCATION_ICONS[l] ?? 'pin'} size={19} />
+</span>
+<div className="min-w-0 flex-1">
+<p className="truncate text-[14px] font-bold text-pine-950">{l}</p>
+<p className="text-[11px] font-semibold text-mute-2">{things(count)} в базе</p>
+</div>
+<IconBtn icon={Pencil} label={'Переименовать ' + l} onClick={() => openSheet({ type: 'location', name: l })} />
+<IconBtn icon={Trash2} label={'Удалить ' + l} tone="danger" onClick={() => openSheet({ type: 'location-delete', name: l })} />
+</div>
+);
+})}
+</div>
+<Btn block variant="outline" onClick={() => openSheet({ type: 'location' })}>Добавить место</Btn>
+<p className="px-1 text-[11px] leading-relaxed text-mute-1">
+Новое место можно ввести и прямо в карточке вещи. Переименование обновляет место у всех его вещей,
+а удаление переносит вещи в другое место (или «Дом») — ничего не теряется.
 </p>
 </section>
 <section className="space-y-2">
@@ -176,11 +213,11 @@ onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) vo
 <p className="text-center text-[11px] font-semibold text-mute-2">{things(items.length)} · UTF-8 BOM для Excel</p>
 <details className="rounded-lg bg-paper-100 px-3 py-2 text-xs text-mute-2">
 <summary className="cursor-pointer select-none font-bold text-pine-500">Формат файла</summary>
-<code className="mt-1.5 block break-all rounded-md bg-surface p-2 text-[10px] leading-relaxed text-pine-800">Название;Категория;Место хранения;Количество;Комментарий</code>
+<code className="mt-1.5 block break-all rounded-md bg-surface p-2 text-[10px] leading-relaxed text-pine-800">ID;Название;Категория;Место хранения;Количество;Поездок;Комментарий</code>
 <p className="mt-1.5 leading-relaxed">
-Комментарий выгружается из заметки вещи; переносы строк и «;» внутри комментария экранируются кавычками.
-При импорте колонка «Комментарий» сохраняется в карточку. Неизвестные категории создаются автоматически.
-Разделители «;» и «,» понимаются оба, старый формат без комментария тоже читается.
+ID — постоянный цифровой номер вещи; «Поездок» — сколько раз её брали. Переносы строк и «;» внутри комментария экранируются кавычками.
+При импорте колонки ID, «Поездок» и «Комментарий» сохраняются в карточку; старые файлы без ID тоже читаются.
+Неизвестные категории создаются автоматически. Разделители «;» и «,» понимаются оба.
 </p>
 </details>
 </div>
@@ -191,7 +228,9 @@ onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) vo
 <ul className="space-y-2">
 {[
 'Event sourcing: каждое действие — отдельный файл в events/, общие JSON никто не перезаписывает.',
-'Автоотправка изменений — 1.5 секунды. «Обновить» в два шага: выгрузка локальной очереди в events/, затем скачивание всех событий семьи.',
+'У каждой вещи — постоянный цифровой номер (#13449) и счётчик поездок; сортировка «По популярности» показывает самые ходовые вещи.',
+'Завершение поездки увеличивает счётчик поездок у всех взятых вещей на 1.',
+'Автоотправка изменений — 1.5 секунды. «Обновить» работает в два шага: сначала выгружает локальную очередь в events/, затем скачивает все события семьи.',
 'Защита от кэша GitHub CDN: локальные события последних 90 секунд всегда подмешиваются к серверным — галочки не «прыгают» назад.',
 '«Пригласить семью»: ссылка и QR подключают другой телефон к репозиторию за один тап.',
 '«Куда едем»: одно поле — город из подсказки или Enter, координаты и прогноз сохраняются сразу в базу и GitHub.',
@@ -211,7 +250,7 @@ onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) vo
 </div>
 </section>
 <p className="flex items-center justify-center gap-1.5 pb-2 pt-1 text-[11px] font-semibold text-mute-1">
-В дорогу · PWA 1.0.4 · офлайн-первый семейный чек-лист
+В дорогу · PWA 1.0.5 · офлайн-первый семейный чек-лист
 </p>
 </div>
 );

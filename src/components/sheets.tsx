@@ -6,7 +6,7 @@ Github, KeyRound, Plus, QrCode, Trash2, UserCheck, UserPlus, X
 } from 'lucide-react';
 import { useApp } from '../store';
 import type { ColorKey, SheetState } from '../types';
-import { CATEGORY_ICONS, COLOR_NAMES, palette } from '../theme';
+import { CATEGORY_ICONS, COLOR_NAMES, LOCATION_ICONS, palette } from '../theme';
 import { Avatar, Btn, ColorPicker, Field, Icon, Input, Row, Sheet, Spinner, Switch, Textarea } from './ui';
 import { cx, fmtAgo, fmtRange, things } from '../utils/format';
 import { LocationChip } from './ItemRow';
@@ -38,6 +38,12 @@ return (
 <Field label="Название">
 <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="например: Дождевики ×4" />
 </Field>
+{initial?.code && (
+<p className="text-[11px] font-semibold text-mute-1">
+Номер вещи: <span className="font-mono text-mute-2">#{initial.code}</span>
+{(initial.tripsCount ?? 0) > 0 && <span className="ml-2 rounded-md bg-pine-100 px-1.5 py-0.5 text-[10px] font-bold text-pine-500">×{initial.tripsCount} в поездках</span>}
+</p>
+)}
 <div>
 <label className="mb-1.5 block text-xs font-bold text-mute-2">Категория</label>
 {newCat ? (
@@ -326,6 +332,116 @@ style={on ? { borderColor: op.dot, background: op.bg, color: op.fg } : undefined
 </div>
 );
 }
+/* ── места хранения: добавить / переименовать ── */
+function LocationSheet({ state }: { state: Extract<SheetState, { type: 'location' }> }) {
+const { locations, items, addLocation, renameLocation, closeSheet } = useApp();
+const initial = state.name ?? '';
+const [name, setName] = useState(initial);
+const dup = locations.some((l) => l.toLowerCase() === name.trim().toLowerCase() && l !== initial);
+const valid = name.trim().length > 0 && !dup;
+const affected = initial ? items.filter((i) => i.location === initial).length : 0;
+return (
+<div className="space-y-3.5">
+<Field label="Название места" hint="например: Гараж, Дача, Кладовка">
+<Input autoFocus value={name} maxLength={28} onChange={(e) => setName(e.target.value)} placeholder="Багажник, Антресоль, Сарай…" />
+{dup && <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-danger-ink"><AlertTriangle size={13} />Такое место уже есть</p>}
+</Field>
+{initial && (
+<p className="text-xs leading-relaxed text-mute-2">
+Переименование обновит место у всех вещей: {things(affected)}.
+</p>
+)}
+<Row>
+<span className="text-xs font-semibold text-mute-2">Предпросмотр:</span>
+<span className="inline-flex items-center gap-1 rounded-md bg-paper-200/70 px-2 py-1 text-[11px] font-semibold text-mute-3">
+<Icon name={LOCATION_ICONS[name.trim()] ?? 'pin'} size={11} />
+{name.trim() || 'Название'}
+</span>
+</Row>
+<Btn block size="lg" disabled={!valid} icon={initial ? Check : Plus} onClick={() => {
+if (initial) renameLocation(initial, name.trim());
+else addLocation(name.trim());
+closeSheet();
+}}>
+{initial ? 'Переименовать место' : 'Добавить место'}
+</Btn>
+</div>
+);
+}
+/* ── места хранения: удалить с переносом вещей ── */
+function LocationDeleteSheet({ state }: { state: Extract<SheetState, { type: 'location-delete' }> }) {
+const { locations, items, deleteLocation, closeSheet } = useApp();
+const name = state.name;
+const others = locations.filter((l) => l !== name);
+const [moveTo, setMoveTo] = useState(others.includes('Дом') ? 'Дом' : others[0] ?? 'Дом');
+const affected = items.filter((i) => i.location === name);
+if (name === 'Дом') {
+return (
+<div className="space-y-3">
+<Row className="bg-trail-100">
+<AlertTriangle size={22} className="shrink-0 text-trail-600" />
+<p className="text-sm leading-relaxed text-trail-700">«Дом» — базовое место по умолчанию, его нельзя удалить. Остальные места удаляются с переносом вещей.</p>
+</Row>
+<Btn block onClick={closeSheet}>Понятно</Btn>
+</div>
+);
+}
+if (!others.length) {
+return (
+<div className="space-y-3">
+<Row className="bg-trail-100">
+<AlertTriangle size={22} className="shrink-0 text-trail-600" />
+<p className="text-sm leading-relaxed text-trail-700">Это последнее место — удалить его нельзя. Сначала добавьте другое.</p>
+</Row>
+<Btn block onClick={closeSheet}>Понятно</Btn>
+</div>
+);
+}
+return (
+<div className="space-y-3">
+<Row>
+<span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-pine-100 text-pine-500">
+<Icon name={LOCATION_ICONS[name] ?? 'pin'} size={19} />
+</span>
+<div>
+<p className="text-sm font-bold text-pine-950">{name}</p>
+<p className="text-xs font-semibold text-mute-2">{things(affected.length)} в базе</p>
+</div>
+</Row>
+{affected.length > 0 ? (
+<>
+<p className="text-xs leading-relaxed text-mute-2">Вещи не пропадут — выберите, куда их перенести:</p>
+<div className="grid grid-cols-2 gap-2">
+{others.map((l) => {
+const on = moveTo === l;
+return (
+<button
+key={l}
+onClick={() => setMoveTo(l)}
+className={cx('flex h-11 items-center gap-2 rounded-xl border-2 px-3 text-sm font-semibold transition active:scale-95',
+on ? 'border-pine-600 bg-pine-100 text-pine-800' : 'border-paper-200 bg-surface text-mute-3')}
+>
+<Icon name={LOCATION_ICONS[l] ?? 'pin'} size={15} className={on ? 'text-pine-500' : 'text-mute-1'} />
+<span className="min-w-0 flex-1 truncate text-left">{l}</span>
+{on && <Check size={14} strokeWidth={3} />}
+</button>
+);
+})}
+</div>
+<Btn block variant="danger" icon={Trash2} onClick={() => { deleteLocation(name, moveTo); closeSheet(); }}>
+Удалить и перенести {things(affected.length)}
+</Btn>
+</>
+) : (
+<>
+<p className="text-xs text-mute-2">В этом месте нет вещей — его можно удалить безопасно.</p>
+<Btn block variant="danger" icon={Trash2} onClick={() => { deleteLocation(name, moveTo); closeSheet(); }}>Удалить место</Btn>
+</>
+)}
+<Btn block variant="ghost" onClick={closeSheet}>Отмена</Btn>
+</div>
+);
+}
 function BulkCategorySheet({ state }: { state: Extract<SheetState, { type: 'bulk-category' }> }) {
 const { categories, bulkCategory, closeSheet } = useApp();
 return (
@@ -474,7 +590,7 @@ closeSheet();
 Сохранить в архив и очистить текущие сборы
 </Btn>
 <p className="text-center text-[11px] leading-relaxed text-mute-1">
-Каталог останется, статусы поездки сбросятся. В репозитории обновятся catalog.json и history.json, папка events/ очистится.
+Каталог останется, статусы поездки сбросятся, у взятых вещей счётчик поездок вырастет на 1. В репозитории обновятся catalog.json и history.json, папка events/ очистится.
 </p>
 </div>
 );
@@ -642,6 +758,8 @@ item: 'Вещь',
 assign: 'Кто возьмёт?',
 category: 'Категория',
 'category-delete': 'Удалить категорию?',
+location: 'Место хранения',
+'location-delete': 'Удалить место?',
 'bulk-category': 'Перенести в категорию',
 archive: 'История поездок',
 finish: 'Завершить поездку',
@@ -662,6 +780,7 @@ const title = useMemo(() => {
 if (!s) return '';
 if (s.type === 'item') return s.id ? 'Изменить вещь' : 'Новая вещь';
 if (s.type === 'category') return s.id ? 'Изменить категорию' : 'Новая категория';
+if (s.type === 'location') return s.name ? 'Переименовать место' : 'Новое место';
 if (s.type === 'confirm') return s.title;
 return TITLES[s.type];
 }, [s]);
@@ -672,6 +791,8 @@ if (s.type === 'item') body = <ItemSheet key={key} state={s} />;
 else if (s.type === 'assign') body = <AssignSheet key={key} state={s} />;
 else if (s.type === 'category') body = <CategorySheet key={key} state={s} />;
 else if (s.type === 'category-delete') body = <CategoryDeleteSheet key={key} state={s} />;
+else if (s.type === 'location') body = <LocationSheet key={key} state={s} />;
+else if (s.type === 'location-delete') body = <LocationDeleteSheet key={key} state={s} />;
 else if (s.type === 'bulk-category') body = <BulkCategorySheet key={key} state={s} />;
 else if (s.type === 'archive') body = <ArchiveSheet key={key} />;
 else if (s.type === 'finish') body = <FinishSheet key={key} />;

@@ -4,11 +4,15 @@ export type Tab = 'catalog' | 'pack' | 'settings';
 export interface Category { id: string; name: string; icon: string; color: ColorKey; }
 export interface Item {
 id: string;
+/* Строго цифровой 5-значный номер вещи (10000–99999). Для старых вещей вычисляется из хеша id. */
+code?: string;
 name: string;
 category: string;
 location: string;
 note: string;
 quantity?: number;
+/* Сколько раз вещь брали в поездки (увеличивается при завершении поездки). */
+tripsCount?: number;
 toTake: boolean;
 assignedTo: string | null;
 packed: boolean;
@@ -22,7 +26,7 @@ lon: number | null;
 dateFrom: string;
 dateTo: string;
 }
-export interface CatalogFile { items: Item[]; categories: Category[]; trip?: TripConfig; }
+export interface CatalogFile { items: Item[]; categories: Category[]; trip?: TripConfig; locations?: string[]; }
 export interface UsersFile { users: User[]; }
 export interface TripItemSnapshot { id: string; name: string; category: string; location: string; note?: string; }
 export interface Trip {
@@ -38,7 +42,7 @@ snapshot?: TripItemSnapshot[];
 export interface HistoryFile { trips: Trip[]; }
 export type AppEvent = { id: string; timestamp: number; user: string } & (
 | { action: 'item/add'; payload: { item: Item } }
-| { action: 'item/update'; payload: { id: string; patch: Partial<Pick<Item, 'name' | 'category' | 'location' | 'note'>> } }
+| { action: 'item/update'; payload: { id: string; patch: Partial<Pick<Item, 'name' | 'category' | 'location' | 'note' | 'quantity' | 'code' | 'tripsCount'>> } }
 | { action: 'item/delete'; payload: { id: string } }
 | { action: 'item/take'; payload: { id: string; toTake: boolean } }
 | { action: 'item/assign'; payload: { id: string; assignedTo: string | null } }
@@ -49,13 +53,17 @@ export type AppEvent = { id: string; timestamp: number; user: string } & (
 | { action: 'category/restore'; payload: { category: Category; itemIds: string[] } }
 | { action: 'category/reorder'; payload: { ids: string[] } }
 | { action: 'user/add'; payload: { user: User } }
+| { action: 'user/delete'; payload: { id: string } }
+| { action: 'location/add'; payload: { name: string } }
+| { action: 'location/rename'; payload: { from: string; to: string } }
+| { action: 'location/delete'; payload: { name: string; moveTo: string } }
 | { action: 'trip/set'; payload: { patch: Partial<TripConfig> } }
 );
 export type EventAction = AppEvent['action'];
 export type EventPayload<A extends EventAction> = Extract<AppEvent, { action: A }>['payload'];
 export type Draft = { [A in EventAction]: { action: A; payload: EventPayload<A> } }[EventAction];
 export interface BaseSnapshot { catalog: CatalogFile; users: User[]; }
-export interface Derived { items: Item[]; categories: Category[]; users: User[]; trip: TripConfig; }
+export interface Derived { items: Item[]; categories: Category[]; users: User[]; trip: TripConfig; locations: string[]; }
 export interface GitHubConfig { owner: string; repo: string; token: string; }
 export type FileResult =
 | { kind: 'ok'; text: string; sha: string; etag: string | null }
@@ -114,6 +122,8 @@ export type SheetState =
 | { type: 'assign'; id: string }
 | { type: 'category'; id?: string }
 | { type: 'category-delete'; id: string }
+| { type: 'location'; name?: string }
+| { type: 'location-delete'; name: string }
 | { type: 'archive' }
 | { type: 'finish' }
 | { type: 'sync' }
@@ -121,7 +131,7 @@ export type SheetState =
 | { type: 'profile' }
 | { type: 'bulk-category'; ids: string[] }
 | { type: 'confirm'; title: string; text: string; confirmLabel: string; danger?: boolean; onConfirm: () => void };
-export type CatalogSort = 'category' | 'name' | 'take' | 'location';
+export type CatalogSort = 'category' | 'name' | 'take' | 'location' | 'popular';
 export interface SavedView {
 id: string;
 name: string;

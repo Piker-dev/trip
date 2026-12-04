@@ -95,13 +95,9 @@ if (maxDay >= 20) hints.push({ icon: 'sun', text: 'Днём до ' + fmtTemp(max
 }
 return (
 <div className="px-4 pt-3">
-{/* 1.0.4: фон карточки задан инлайновым стилем — насыщенный тёмно-зелёный градиент
-гарантированно применяется и в светлой, и в тёмной теме; белый текст всегда контрастен.
-Конфликтующие bg-* классы и topo (background-image) у контейнера убраны. */}
-<div
-className="grain relative overflow-hidden rounded-3xl border border-emerald-900/30 shadow-md"
-style={{ background: 'linear-gradient(135deg, #1b4332 0%, #0f291e 100%)', color: '#ffffff' }}
->
+{/* 1.0.3: фиксированный насыщенный тёмно-зелёный градиент в обеих темах —
+белый текст, иконки погоды и карточки дней всегда контрастны. */}
+<div className="grain topo relative overflow-hidden rounded-3xl border border-emerald-900/30 bg-gradient-to-br from-[#1b4332] to-[#0f291e] p-4 text-white shadow-md">
 <div className="glow-a pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full blur-2xl" />
 <div className="glow-b pointer-events-none absolute -bottom-16 -left-10 h-36 w-36 rounded-full blur-2xl" />
 <TentCampIcon size={110} className="pointer-events-none absolute -bottom-6 -right-3 text-white/10" />

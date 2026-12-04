@@ -12,7 +12,7 @@ import { db, weatherKey } from './utils/storage';
 import { compactRepo, GitHubError, initRepo, putFile, readRepo, verify } from './api/github';
 import { fetchWeather } from './api/weather';
 import { buildCsv, csvToItems, downloadCsv } from './utils/csv';
-import { BASE_LOCATIONS, applyTheme, initialTheme } from './theme';
+import { applyTheme, initialTheme } from './theme';
 import { addDays, things, todayISO, uid } from './utils/format';
 import { burst } from './utils/confetti';
 interface EmitOptions { toast?: string; kind?: ToastKind; undo?: Draft[]; immediate?: boolean; }
@@ -66,7 +66,11 @@ updateCategory: (id: string, patch: Partial<Omit<Category, 'id'>>) => void;
 deleteCategory: (id: string, moveTo: string | null) => void;
 reorderCategories: (ids: string[]) => void;
 addUser: (name: string, color: ColorKey) => void;
+deleteUser: (id: string) => void;
 setMe: (id: string) => void;
+addLocation: (name: string) => void;
+renameLocation: (from: string, to: string) => void;
+deleteLocation: (name: string, moveTo: string) => void;
 finishTrip: (title: string, comment: string) => Promise<void>;
 loadTrip: (trip: Trip) => void;
 deleteTrip: (id: string) => void;
@@ -132,9 +136,7 @@ const me = derived.users.find((u) => u.id === meId) ?? null;
 queueRef.current = queue;
 ghRef.current = gh;
 tripRef.current = derived.trip;
-/* Запоминаем локальные события как «недавние» (окно 90 секунд, память + IndexedDB).
-Вызывается и при создании события, и при его фактической отправке — отсчёт окна
-идёт от последнего из этих моментов, что с запасом перекрывает кэш GitHub CDN. */
+/* Запоминаем локальные события как «недавние» (окно 90 секунд, память + IndexedDB). */
 const rememberRecent = useCallback((events: AppEvent[]) => {
 if (!events.length) return;
 const now = Date.now();
@@ -154,10 +156,14 @@ const userOf = useCallback(
 (id: string | null) => (id ? derived.users.find((u) => u.id === id) : undefined),
 [derived.users]
 );
-const locations = useMemo(() => {
-const set = new Set<string>(BASE_LOCATIONS);
-derived.items.forEach((i) => { if (i.location) set.add(i.location); });
-return [...set];
+/* Уникальный цифровой 5-значный номер для новой вещи (10000–99999). */
+const nextCode = useCallback((): string => {
+const used = new Set(derived.items.map((i) => i.code).filter(Boolean) as string[]);
+let code = '';
+do {
+code = String(10000 + Math.floor(Math.random() * 90000));
+} while (used.has(code));
+return code;
 }, [derived.items]);
 /* ── загрузка из IndexedDB ── */
 useEffect(() => {
@@ -262,7 +268,7 @@ rememberRecent([ev]);
 }
 }, [rememberRecent]);
 /* Шаг 2 (pullRemote): скачиваем из events/ все файлы событий — свои и других участников,
-плюс catalog.json / users.json / history.json. ВАЖНО: GitHub CDN кэширует список папки
+плюс catalog.json / users.json / history.json. GitHub CDN кэширует список папки
 на 30–60 секунд, поэтому скачанные события ВСЕГДА сливаются с локальной очередью
 и недавними локальными событиями — устаревший ответ кэша не откатывает состояние. */
 const pullRemote = useCallback(async (cfg: GitHubConfig) => {
@@ -413,12 +419,12 @@ const item = derived.items.find((i) => i.id === id);
 return item ? [{ action: 'item/add', payload: { item } }] : [];
 }, [derived.items]);
 const addItem: Ctx['addItem'] = useCallback((data) => {
-const item: Item = { id: uid(), ...data, assignedTo: null, packed: false, packedBy: null };
+const item: Item = { id: uid(), code: nextCode(), tripsCount: 0, ...data, assignedTo: null, packed: false, packedBy: null };
 emit([{ action: 'item/add', payload: { item } }], {
-toast: '«' + item.name + '» добавлена в базу',
+toast: '«' + item.name + '» добавлена в базу · #' + item.code,
 undo: [{ action: 'item/delete', payload: { id: item.id } }]
 });
-}, [emit]);
+}, [emit, nextCode]);
 const updateItem: Ctx['updateItem'] = useCallback((id, patch) => {
 const item = derived.items.find((i) => i.id === id);
 if (!item) return;
@@ -554,11 +560,38 @@ const user: User = { id: uid(), name, color };
 emit([{ action: 'user/add', payload: { user } }], { toast: name + ' — теперь в команде!' });
 setMeId(user.id);
 }, [emit]);
+const deleteUser: Ctx['deleteUser'] = useCallback((id) => {
+const user = derived.users.find((u) => u.id === id);
+if (!user) return;
+emit([{ action: 'user/delete', payload: { id } }], {
+toast: 'Участник «' + user.name + '» удалён · его вещи стали ничьими',
+kind: 'warn'
+});
+if (meId === id) setMeId(null);
+}, [derived.users, emit, meId]);
 const setMe = useCallback((id: string) => {
 setMeId(id);
 const u = derived.users.find((x) => x.id === id);
 pushToast('Вы — ' + (u?.name ?? 'участник'), 'info');
 }, [derived.users, pushToast]);
+/* ── места хранения ── */
+const addLocation: Ctx['addLocation'] = useCallback((name) => {
+const clean = name.trim();
+if (!clean) return;
+emit([{ action: 'location/add', payload: { name: clean } }], { toast: 'Место «' + clean + '» добавлено' });
+}, [emit]);
+const renameLocation: Ctx['renameLocation'] = useCallback((from, to) => {
+const clean = to.trim();
+if (!clean || from === clean) return;
+emit([{ action: 'location/rename', payload: { from, to: clean } }], { toast: 'Место переименовано: ' + clean });
+}, [emit]);
+const deleteLocation: Ctx['deleteLocation'] = useCallback((name, moveTo) => {
+const affected = derived.items.filter((i) => i.location === name).length;
+emit([{ action: 'location/delete', payload: { name, moveTo } }], {
+toast: affected ? 'Место удалено · перенесено ' + things(affected) : 'Место удалено',
+kind: 'warn'
+});
+}, [derived.items, emit]);
 /* immediate: true — событие сразу пишется в базу и улетает в GitHub, фоновая синхронизация его не затрёт. */
 const setTripConfig: Ctx['setTripConfig'] = useCallback((patch) => {
 emit([{ action: 'trip/set', payload: { patch } }], { immediate: true });
@@ -576,9 +609,18 @@ destination: derived.trip.destination,
 itemIds: taken.map((i) => i.id),
 snapshot: taken.map((i) => ({ id: i.id, name: i.name, category: i.category, location: i.location, note: i.note }))
 };
+/* Статистика: каждая вещь, отмеченная «в поездку», получает +1 к счётчику поездок. */
 const compacted: CatalogFile = {
-items: derived.items.map((i) => ({ ...i, toTake: false, assignedTo: null, packed: false, packedBy: null })),
+items: derived.items.map((i) => ({
+...i,
+tripsCount: (i.tripsCount ?? 0) + (i.toTake ? 1 : 0),
+toTake: false,
+assignedTo: null,
+packed: false,
+packedBy: null
+})),
 categories: derived.categories,
+locations: derived.locations,
 trip: { ...derived.trip, dateFrom: addDays(todayISO(), 14), dateTo: addDays(todayISO(), 16) }
 };
 const nextTrips = [trip, ...trips];
@@ -647,6 +689,7 @@ name: snap.name,
 category: catId,
 location: snap.location || 'Дом',
 note: snap.note ?? '',
+tripsCount: 0,
 toTake: true,
 assignedTo: null,
 packed: false,
@@ -672,7 +715,7 @@ pushToast('CSV сохранён · ' + things(derived.items.length), 'success');
 }, [derived.items, derived.categories, pushToast]);
 const importCsv: Ctx['importCsv'] = useCallback(async (file) => {
 const text = await file.text();
-const parsed = csvToItems(text, derived.categories);
+const parsed = csvToItems(text, derived.categories, derived.items.map((i) => i.code).filter(Boolean) as string[]);
 if (!parsed.items.length) { pushToast('В файле не найдено вещей', 'danger'); return; }
 const drafts: Draft[] = [
 ...parsed.newCategories.map((c) => ({ action: 'category/add', payload: { category: c } }) as Draft),
@@ -684,7 +727,7 @@ toast: 'Импортировано ' + things(parsed.items.length) +
 undo: parsed.items.map((i) => ({ action: 'item/delete', payload: { id: i.id } }) as Draft)
 });
 setTab('catalog');
-}, [derived.categories, emit, pushToast]);
+}, [derived.categories, derived.items, emit, pushToast]);
 /* ── GitHub ── */
 const connect: Ctx['connect'] = useCallback(async (cfg) => {
 const info = await verify(cfg);
@@ -705,7 +748,10 @@ const cfg = ghRef.current;
 if (!cfg) return;
 setSync((s) => ({ ...s, phase: 'syncing', error: null }));
 try {
-await initRepo(cfg, { catalog: { ...derived }, users: derived.users }, trips);
+await initRepo(cfg, {
+catalog: { items: derived.items, categories: derived.categories, trip: derived.trip, locations: derived.locations },
+users: derived.users
+}, trips);
 httpRef.current = {};
 pushToast('Репозиторий инициализирован', 'success');
 await syncNow();
@@ -733,7 +779,7 @@ prevDone.current = done;
 }, [done, derived.trip.destination, pushToast]);
 const value: Ctx = {
 ...derived,
-ready, trips, me, locations,
+ready, trips, me,
 tab, setTab,
 theme, setTheme,
 sheet, sheetKey, openSheet, closeSheet,
@@ -744,7 +790,8 @@ weather, refreshWeather, setTripConfig,
 addItem, updateItem, deleteItem, setTake, assign, setPacked,
 bulkTake, bulkPack, bulkDelete, bulkCategory,
 addCategory, updateCategory, deleteCategory, reorderCategories,
-addUser, setMe,
+addUser, deleteUser, setMe,
+addLocation, renameLocation, deleteLocation,
 finishTrip, loadTrip, deleteTrip,
 exportCsv, importCsv,
 views, saveView, deleteView,
