@@ -47,11 +47,9 @@ chunk('IDAT', deflateSync(raw, { level: 9 })),
 chunk('IEND', Buffer.alloc(0))
 ]);
 }
-/* ── Палитра 1.0.3: сплошной тёмно-зелёный фон, кремовые линии, янтарное пламя ── */
+/* ── Палитра 1.0.4: сплошной тёмно-зелёный фон + белые линии ── */
 const BG = [28, 69, 50];
 const CREAM = [246, 242, 232];
-const DARK = [13, 43, 29];
-const AMBER = [245, 158, 11];
 /* ── Геометрия в пространстве 64x64 (идентична public/icon.svg) ── */
 function segDistSq(px, py, ax, ay, bx, by) {
 const dx = bx - ax;
@@ -67,32 +65,18 @@ function inTri(px, py, ax, ay, bx, by, cx, cy) {
 const d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by);
 const d2 = (px - cx) * (by - cy) - (bx - cx) * (py - cy);
 const d3 = (px - ax) * (cy - ay) - (cx - ax) * (py - ay);
-return !(d1 < 0 || d2 < 0 || d3 < 0) || !(d1 > 0 || d2 > 0 || d3 > 0);
+const hasNeg = d1 < 0 || d2 < 0 || d3 < 0;
+const hasPos = d1 > 0 || d2 > 0 || d3 > 0;
+return !(hasNeg && hasPos);
 }
-const seg = (x, y, ax, ay, bx, by, w) => segDistSq(x, y, ax, ay, bx, by) <= w * w;
 function sample64(x, y) {
 let c = BG;
-/* тёмный треугольный вход палатки */
-if (inTri(x, y, 24, 31, 17.5, 51, 30.5, 51)) c = DARK;
-/* палатка: штрих 5/64 = 7.8% холста */
-if (seg(x, y, 24, 18, 8.5, 51, 2.5)) c = CREAM;
-if (seg(x, y, 24, 18, 39.5, 51, 2.5)) c = CREAM;
-if (seg(x, y, 8.5, 51, 39.5, 51, 2.5)) c = CREAM;
-/* перекрещенные стойки */
-if (seg(x, y, 19.5, 7, 28.5, 17, 2.4)) c = CREAM;
-if (seg(x, y, 28.5, 7, 19.5, 17, 2.4)) c = CREAM;
-/* тренога */
-if (seg(x, y, 50, 12, 41, 51, 2.4)) c = CREAM;
-if (seg(x, y, 50, 12, 59, 51, 2.4)) c = CREAM;
-/* подвес котелка */
-if (seg(x, y, 50, 12, 50, 18.5, 2.4)) c = CREAM;
-/* два язычка пламени */
-if (inTri(x, y, 44.9, 47, 47.8, 35.5, 49.6, 47)) c = AMBER;
-if (inTri(x, y, 50.4, 47, 52.2, 35.5, 55.1, 47)) c = AMBER;
-/* круглый котелок поверх треноги */
-const dx = x - 50;
-const dy = y - 24;
-if (dx * dx + dy * dy <= 42.25) c = CREAM;
+/* палатка: широкий белый равнобедренный треугольник */
+if (inTri(x, y, 32, 13, 10, 49, 54, 49)) c = CREAM;
+/* вход: тёмно-зелёный треугольник, «вырезанный» внутри палатки */
+if (inTri(x, y, 32, 27, 22, 49, 42, 49)) c = BG;
+/* земля: толстая горизонтальная линия основания (5/64 = 7.8% холста) */
+if (segDistSq(x, y, 9, 49, 55, 49) <= 6.25) c = CREAM;
 return c;
 }
 /* ── Рендер: суперсэмплинг 4x, сплошной фон (alpha = 255) ── */

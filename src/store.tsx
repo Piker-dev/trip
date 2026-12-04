@@ -7,7 +7,7 @@ Toast, ToastKind, Trip, TripConfig, User, WeatherState
 } from './types';
 import { defaultTrip, makeInitial } from './defaults';
 import { takeInviteFromUrl } from './utils/invite';
-import { applyEvents, createEvent, dedupe, eventFileName } from './utils/events';
+import { applyEvents, createEvent, dedupe, eventFileName, sortEvents } from './utils/events';
 import { db, weatherKey } from './utils/storage';
 import { compactRepo, GitHubError, initRepo, putFile, readRepo, verify } from './api/github';
 import { fetchWeather } from './api/weather';
@@ -16,6 +16,12 @@ import { BASE_LOCATIONS, applyTheme, initialTheme } from './theme';
 import { addDays, things, todayISO, uid } from './utils/format';
 import { burst } from './utils/confetti';
 interface EmitOptions { toast?: string; kind?: ToastKind; undo?: Draft[]; immediate?: boolean; }
+/* Защита от устаревшего кэша GitHub CDN: список содержимого папки events/ может
+отдаваться с задержкой 30–60 секунд. Поэтому все локальные события за последние
+90 секунд помнятся отдельно (в памяти и IndexedDB) и всегда подмешиваются к тому,
+что вернул сервер. Устаревший ответ кэша больше не может откатить галочки. */
+const RECENT_WINDOW = 90000;
+interface RecentEvent { ev: AppEvent; at: number; }
 interface Ctx extends Derived {
 ready: boolean;
 trips: Trip[];
@@ -102,6 +108,7 @@ const [views, setViews] = useState<SavedView[]>([]);
 const httpRef = useRef<Record<string, HttpCacheEntry>>({});
 const eventCacheRef = useRef<Record<string, AppEvent>>({});
 const queueRef = useRef<AppEvent[]>([]);
+const recentRef = useRef<RecentEvent[]>([]);
 const ghRef = useRef<GitHubConfig | null>(null);
 const tripRef = useRef<TripConfig>(initial.catalog.trip ?? defaultTrip());
 const syncingRef = useRef(false);
@@ -118,11 +125,26 @@ inviteChecked.current = true;
 inviteRef.current = takeInviteFromUrl();
 }
 const inviteGreeted = useRef(false);
+/* Оптимистичный UI: derived пересчитывается синхронно из base + remote + queue,
+поэтому клик по галочке отражается на экране мгновенно (0 мс), без ожидания сети. */
 const derived = useMemo(() => applyEvents(base, dedupe([...remote, ...queue])), [base, remote, queue]);
 const me = derived.users.find((u) => u.id === meId) ?? null;
 queueRef.current = queue;
 ghRef.current = gh;
 tripRef.current = derived.trip;
+/* Запоминаем локальные события как «недавние» (окно 90 секунд, память + IndexedDB).
+Вызывается и при создании события, и при его фактической отправке — отсчёт окна
+идёт от последнего из этих моментов, что с запасом перекрывает кэш GitHub CDN. */
+const rememberRecent = useCallback((events: AppEvent[]) => {
+if (!events.length) return;
+const now = Date.now();
+const cutoff = now - RECENT_WINDOW;
+const map = new Map<string, RecentEvent>();
+for (const r of recentRef.current) if (r.at > cutoff) map.set(r.ev.id, r);
+for (const ev of events) map.set(ev.id, { ev, at: now });
+recentRef.current = [...map.values()];
+void db.saveRecent(recentRef.current);
+}, []);
 const categoryOf = useCallback(
 (id: string): Category =>
 derived.categories.find((c) => c.id === id) ?? { id: 'misc', name: 'Разное', icon: 'tag', color: 'violet' },
@@ -142,9 +164,9 @@ useEffect(() => {
 let alive = true;
 (async () => {
 const seeded = await db.loadSeeded();
-const [b, r, q, t, m, g, http, ev, v, ls] = await Promise.all([
+const [b, r, q, t, m, g, http, ev, v, ls, rec] = await Promise.all([
 db.loadBase(), db.loadRemote(), db.loadQueue(), db.loadTrips(), db.loadMe(),
-db.loadGitHub(), db.loadHttp(), db.loadEventCache(), db.loadViews(), db.loadLastSync()
+db.loadGitHub(), db.loadHttp(), db.loadEventCache(), db.loadViews(), db.loadLastSync(), db.loadRecent()
 ]);
 if (!alive) return;
 if (seeded && b) {
@@ -158,6 +180,7 @@ await db.saveSeeded(true);
 await db.saveBase({ catalog: initial.catalog, users: initial.users });
 await db.saveTrips(initial.trips);
 }
+recentRef.current = rec.filter((x) => x.at > Date.now() - RECENT_WINDOW);
 const invite = inviteRef.current;
 if (invite) {
 httpRef.current = {};
@@ -234,17 +257,26 @@ queueRef.current = queueRef.current.filter((x) => x.id !== ev.id);
 setQueue((cur) => cur.filter((x) => x.id !== ev.id));
 setRemote((cur) => dedupe([...cur, ev]));
 void db.saveQueue(queueRef.current);
+/* Продлеваем защиту на 90 секунд с момента фактической отправки файла. */
+rememberRecent([ev]);
 }
-}, []);
+}, [rememberRecent]);
 /* Шаг 2 (pullRemote): скачиваем из events/ все файлы событий — свои и других участников,
-плюс catalog.json / users.json / history.json — и возвращаем снимок для применения. */
+плюс catalog.json / users.json / history.json. ВАЖНО: GitHub CDN кэширует список папки
+на 30–60 секунд, поэтому скачанные события ВСЕГДА сливаются с локальной очередью
+и недавними локальными событиями — устаревший ответ кэша не откатывает состояние. */
 const pullRemote = useCallback(async (cfg: GitHubConfig) => {
 const snap = await readRepo(cfg, httpRef.current, eventCacheRef.current);
 httpRef.current = snap.http;
 eventCacheRef.current = snap.eventCache;
 void db.saveHttp(snap.http);
 void db.saveEventCache(snap.eventCache);
-return snap;
+const cutoff = Date.now() - RECENT_WINDOW;
+const localEvents = [
+...queueRef.current,
+...recentRef.current.filter((r) => r.at > cutoff).map((r) => r.ev)
+];
+return { ...snap, events: sortEvents(dedupe([...snap.events, ...localEvents])) };
 }, []);
 const syncNow = useCallback(async () => {
 const cfg = ghRef.current;
@@ -263,12 +295,17 @@ await compactRepo(cfg, pendingCompaction);
 await db.saveCompaction(null);
 httpRef.current = {};
 eventCacheRef.current = {};
+/* После компакции events/ очищен и каталог уже содержит все изменения —
+список недавних локальных событий тоже обнуляем, чтобы они не «воскресли». */
+queueRef.current = [];
+recentRef.current = [];
+void db.saveRecent([]);
 setQueue([]);
 setRemote([]);
 }
 /* 1) сначала полностью выгружаем локальную очередь в events/ */
 await flushQueue(cfg);
-/* 2) сразу после этого скачиваем все события семьи, применяем и обновляем экран */
+/* 2) сразу после этого скачиваем все события семьи, сливаем с локальными и обновляем экран */
 const snap = await pullRemote(cfg);
 if (!snap.hasCatalog) {
 setSync((s) => ({ ...s, phase: 'idle', needsInit: true, repoLabel: cfg.owner + '/' + cfg.repo }));
@@ -296,10 +333,12 @@ const emit = useCallback((drafts: Draft[], opts: EmitOptions = {}) => {
 if (!drafts.length) return;
 const author = meId ?? 'local';
 const events = drafts.map((d) => createEvent(author, d));
-/* Синхронно обновляем ref и локальную базу, чтобы немедленный syncNow увидел событие. */
+/* Синхронно обновляем очередь в памяти и IndexedDB — интерфейс реагирует мгновенно,
+а недавние события защищены от устаревшего списка events/ из кэша GitHub CDN. */
 queueRef.current = [...queueRef.current, ...events];
 setQueue(queueRef.current);
 void db.saveQueue(queueRef.current);
+rememberRecent(events);
 if (opts.toast) pushToast(opts.toast, opts.kind ?? 'success', opts.undo);
 if (ghRef.current) {
 if (opts.immediate) {
@@ -310,7 +349,7 @@ schedulePush();
 schedulePush();
 }
 }
-}, [meId, pushToast, schedulePush, syncNow]);
+}, [meId, pushToast, schedulePush, syncNow, rememberRecent]);
 const undoToast = useCallback((t: Toast) => {
 if (t.undo) emit(t.undo, { toast: 'Действие отменено', kind: 'info' });
 dismissToast(t.id);
@@ -546,6 +585,11 @@ const nextTrips = [trip, ...trips];
 setBase({ catalog: compacted, users: derived.users });
 setRemote([]);
 setQueue([]);
+/* Компакция обнулила events/ и вобрала все изменения в catalog.json —
+очищаем очередь и недавние события, чтобы они не были применены повторно. */
+queueRef.current = [];
+recentRef.current = [];
+void db.saveRecent([]);
 setTrips(nextTrips);
 burst(confettiHost.current);
 pushToast('«' + title + '» — в архиве. Сборы очищены', 'success');

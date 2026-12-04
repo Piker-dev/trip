@@ -15,6 +15,7 @@ return (
 <header className="relative z-30 flex items-center justify-between gap-2 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur">
 <div className="flex min-w-0 items-center gap-2.5">
 <span className="brand-chip grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-md shadow-pine-600/30">
+{/* 1.0.4: классическая палатка A-силуэта вместо «вигвама» с котелком */}
 <TentCampIcon size={21} />
 </span>
 <div className="min-w-0 leading-none">

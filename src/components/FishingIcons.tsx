@@ -6,7 +6,7 @@ style?: React.CSSProperties;
 strokeWidth?: number;
 'aria-hidden'?: boolean | 'true' | 'false';
 }
-/* Строгая типизация 1.0.3: size может быть string | number, перед рендером приводим через Number(size). */
+/* Строгая типизация: size может быть string | number, перед рендером приводим через Number(size). */
 const svgBase = (size: number, className?: string, style?: React.CSSProperties, ariaHidden?: boolean | 'true' | 'false') => ({
 width: size,
 height: size,
@@ -19,7 +19,7 @@ className,
 style,
 'aria-hidden': ariaHidden ?? ('true' as const)
 });
-/* Удочка с леской, поплавком и крючком — линейный стиль Lucide, strokeWidth 2. */
+/* Удочка с леской и поплавком — линейный стиль Lucide, strokeWidth 2. */
 export function FishingRodIcon({ size = 24, className, style, strokeWidth = 2, ...rest }: FishingIconProps) {
 return (
 <svg {...svgBase(Number(size), className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
@@ -61,23 +61,14 @@ return (
 </svg>
 );
 }
-/* Главный логотип 1.0.3 «Походная палатка и котелок»:
-   треугольная палатка с перекрещенными стойками и входом слева,
-   тренога с круглым котелком и двумя язычками пламени справа.
-   Толстые штрихи (strokeWidth 2 от 24 ≈ 8%) — читается даже в 60px на iPhone. */
+/* Главная иконка 1.0.4: классическая туристическая палатка A-образного силуэта.
+   Широкий треугольник с вырезанным входом (fill-rule: evenodd) + линия земли.
+   Никаких котелков, треног и торчащих стоек — читается даже в 20 пикселей. */
 export function TentCampIcon({ size = 24, className, style, strokeWidth = 2, ...rest }: FishingIconProps) {
 return (
 <svg {...svgBase(Number(size), className, style, rest['aria-hidden'])} strokeWidth={strokeWidth}>
-<path d="M7.3 2.6 10.7 6.4" />
-<path d="M10.7 2.6 7.3 6.4" />
-<path d="M9 6.8 3.2 19.1h11.6Z" />
-<path d="M6.8 19.1 9 11.6l2.2 7.5" />
-<path d="M18.8 4.6 15.4 19.1" />
-<path d="M18.8 4.6 22.2 19.1" />
-<path d="M18.8 4.6v2.2" />
-<path d="M17.3 17.6c-.6-1.4 0-2.2.7-3" />
-<path d="M20.3 17.6c.6-1.4 0-2.2-.7-3" />
-<circle cx="18.8" cy="9.2" r="2.4" fill="currentColor" stroke="none" />
+<path d="M12 4.9 3.75 18.4h16.5Z M12 10.1 8.25 18.4h7.5Z" fill="currentColor" fillRule="evenodd" stroke="none" />
+<path d="M3.4 18.4h17.2" />
 </svg>
 );
 }
