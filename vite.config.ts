@@ -36,6 +36,7 @@ cleanupOutdatedCaches: true,
 clientsClaim: true,
 skipWaiting: true,
 maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+/* api.github.com сознательно НЕ перехватывается Service Worker: CORS-preflight + Workbox no-response. */
 runtimeCaching: [
 {
 urlPattern: /^https:\/\/api\.open-meteo\.com\/.*/i,
@@ -56,10 +57,6 @@ networkTimeoutSeconds: 6,
 expiration: { maxEntries: 80, maxAgeSeconds: 604800 },
 cacheableResponse: { statuses: [0, 200] }
 }
-},
-{
-urlPattern: /^https:\/\/api\.github\.com\/.*/i,
-handler: 'NetworkOnly'
 }
 ]
 },
