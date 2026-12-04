@@ -1,7 +1,7 @@
 {
   "name": "v-dorogu",
   "private": true,
-  "version": "1.0.8",
+  "version": "1.0.9",
   "type": "module",
   "scripts": {
     "icons": "node scripts/generate-icons.mjs",

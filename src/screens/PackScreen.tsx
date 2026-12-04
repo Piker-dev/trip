@@ -16,7 +16,8 @@ const uniqSorted = (values: (string | undefined)[]): string[] =>
 export function PackScreen({ onSearchThing }: { onSearchThing: (q: string) => void }) {
 const {
 items, categories, users, me, locations, locationIconOf, trips,
-categoryOf, setPacked, bulkPack, openSheet
+categoryOf, setPacked, bulkPack, openSheet,
+packFiltersOpen, setPackFiltersOpen
 } = useApp();
 const [filter, setFilter] = useState<PackFilter>('all');
 const [tagCats, setTagCats] = useState<string[]>([]);
@@ -24,7 +25,7 @@ const [tagSub1, setTagSub1] = useState<string[]>([]);
 const [tagSub2, setTagSub2] = useState<string[]>([]);
 const [tagLocs, setTagLocs] = useState<string[]>([]);
 /* 1.0.8: блок фильтров под прогресс-баром можно свернуть. */
-const [filtersOpen, setFiltersOpen] = useState(true);
+/* 1.0.9: свёрнутость панели фильтров берём из store (сохраняется в localStorage). */
 const [collapsedPacked, setCollapsedPacked] = useState(false);
 const [noteOpen, setNoteOpen] = useState<string | null>(null);
 const scrollRaf = useRef(0);
@@ -110,7 +111,7 @@ total === 0 ? 'cursor-not-allowed bg-paper-300 text-mute-1' : done ? 'bg-ok-mid 
 </div>
 <TripWeather onSearchThing={onSearchThing} />
 <div className="sticky top-0 z-20 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-2.5 backdrop-blur">
-<div className="flex items-end justify-between gap-2">
+<div className="flex items-center justify-between gap-2">
 <div className="flex items-baseline gap-2">
 <span className="text-[11px] font-bold uppercase tracking-wider text-mute-2">Взяли:</span>
 <span className="font-display text-[22px] font-bold leading-none text-pine-800">
@@ -125,13 +126,13 @@ total === 0 ? 'cursor-not-allowed bg-paper-300 text-mute-1' : done ? 'bg-ok-mid 
 ) : (
 <span className="rounded-full bg-trail-100 px-2.5 py-1 text-xs font-bold text-trail-700">осталось {total - packedTotal}</span>
 )}
-<FilterToggle size="sm" open={filtersOpen} active={filtersActive} onClick={() => setFiltersOpen((v) => !v)} />
+<FilterToggle size="sm" open={packFiltersOpen} active={filtersActive} onClick={() => setPackFiltersOpen(!packFiltersOpen)} />
 </div>
 </div>
 <ProgressTrail packed={packedTotal} total={total} done={done} />
 {/* Сворачиваемый блок: Все / Мои / Ничьи + ленты хештегов. */}
-<div className={cx('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.22,1,.36,1)]', filtersOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
-<div className={cx('overflow-hidden transition-[opacity,visibility] duration-300', filtersOpen ? 'visible opacity-100' : 'invisible opacity-0')}>
+<div className={cx('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.22,1,.36,1)]', packFiltersOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+<div className={cx('overflow-hidden transition-[opacity,visibility] duration-300', packFiltersOpen ? 'visible opacity-100' : 'invisible opacity-0')}>
 <div className="mt-2.5">
 <Segmented<PackFilter>
 value={filter}

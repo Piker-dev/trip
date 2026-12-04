@@ -18,7 +18,7 @@
 
 ---
 
-## 2. Текущий функционал (на версии `1.0.8`)
+## 2. Текущий функционал (на версии `1.0.9`)
 
 1.  **Каталог вещей («Склад»):**
     *   Добавление вещей компактной круглой кнопкой `+`.
@@ -73,6 +73,30 @@
 ## 5. Журнал версий (Changelog)
 
 > **Правило для LLM:** При генерации любого нового патча `update-1.0.X.mjs` обязательно допиши блок новой версии сразу под этой строкой в корневом `PROJECT_PASSPORT.md`.
+
+### v1.0.9
+- **iPhone/Safari standalone без «уехавшей» шапки и пустой полосы снизу:** `apple-mobile-web-app-status-bar-style` = `black` (iOS сама резервирует зону под часы и Dynamic Island и никогда не рисует их поверх шапки); `html/body/#root` получили `height: -webkit-fill-available`, `margin/padding: 0` и `overflow: hidden`; добавлены классы `.ios-standalone-top` / `.ios-standalone-bottom`, которые в `@supports (-webkit-touch-callout: none)` + `@media (display-mode: standalone)` гарантируют отступы `max(14px, env(safe-area-inset-top))` и `max(12px, env(safe-area-inset-bottom))`; контейнер приложения — `fixed inset-0 h-full w-full` + `style={{ height: '100%' }}` без лишних обёрток.
+- **Длинные названия вещей читаются полностью:** в Каталоге и Сборах `truncate` заменён на `line-clamp-2 break-words leading-snug` (например, «Катушка Daiwa Infinity-5000» влезает в две строки); в Каталоге ряд стал компактнее (`gap-2`).
+- **Сборы — перестройка карточки:** название занимает всю ширину справа от чекбокса и больше не конкурирует с бейджем участника; компактный `AssigneeBadge` (`h-7 px-2.5 text-[11px]`) переехал в мета-строку справа (`ml-auto`) рядом с `#ID · Категория · Место`.
+- **Сборы — наложение кнопки фильтров на флажок устранено:** верхняя строка («ВЗЯЛИ: X / Y», бейдж «осталось N», `FilterToggle`) выровнена по центру (`items-center`), прогресс-бару `ProgressTrail` задан `mt-4` — чистый воздушный зазор.
+- **Память свёрнутости фильтров:** `catalogFiltersOpen` / `packFiltersOpen` вынесены в `store` и сохраняются в `localStorage` (`vd:filters:catalog`, `vd:filters:pack`, по умолчанию раскрыты) — состояние переживает смену вкладок и перезапуск PWA.
+- Инварианты сохранены: защита от кэша GitHub CDN (`RECENT_WINDOW = 90000` + слияние локальных событий в `pullRemote`), инлайновый градиент карточки погоды, генерация PNG только через `node:zlib`, `size?: string | number` + `Number(size)`.
+
+### v1.0.9
+- **iPhone/Safari standalone без «уехавшей» шапки и пустой полосы снизу:** `apple-mobile-web-app-status-bar-style` = `black` (iOS сама резервирует зону под часы и Dynamic Island и никогда не рисует их поверх шапки); `html/body/#root` получили `height: -webkit-fill-available`, `margin/padding: 0` и `overflow: hidden`; добавлены классы `.ios-standalone-top` / `.ios-standalone-bottom`, которые в `@supports (-webkit-touch-callout: none)` + `@media (display-mode: standalone)` гарантируют отступы `max(14px, env(safe-area-inset-top))` и `max(12px, env(safe-area-inset-bottom))`; контейнер приложения — `fixed inset-0 h-full w-full` + `style={{ height: '100%' }}` без лишних обёрток.
+- **Длинные названия вещей читаются полностью:** в Каталоге и Сборах `truncate` заменён на `line-clamp-2 break-words leading-snug` (например, «Катушка Daiwa Infinity-5000» влезает в две строки); в Каталоге ряд стал компактнее (`gap-2`).
+- **Сборы — перестройка карточки:** название занимает всю ширину справа от чекбокса и больше не конкурирует с бейджем участника; компактный `AssigneeBadge` (`h-7 px-2.5 text-[11px]`) переехал в мета-строку справа (`ml-auto`) рядом с `#ID · Категория · Место`.
+- **Сборы — наложение кнопки фильтров на флажок устранено:** верхняя строка («ВЗЯЛИ: X / Y», бейдж «осталось N», `FilterToggle`) выровнена по центру (`items-center`), прогресс-бару `ProgressTrail` задан `mt-4` — чистый воздушный зазор.
+- **Память свёрнутости фильтров:** `catalogFiltersOpen` / `packFiltersOpen` вынесены в `store` и сохраняются в `localStorage` (`vd:filters:catalog`, `vd:filters:pack`, по умолчанию раскрыты) — состояние переживает смену вкладок и перезапуск PWA.
+- Инварианты сохранены: защита от кэша GitHub CDN (`RECENT_WINDOW = 90000` + слияние локальных событий в `pullRemote`), инлайновый градиент карточки погоды, генерация PNG только через `node:zlib`, `size?: string | number` + `Number(size)`.
+
+### v1.0.9
+- **iPhone/Safari standalone без «уехавшей» шапки и пустой полосы снизу:** `apple-mobile-web-app-status-bar-style` = `black` (iOS сама резервирует зону под часы и Dynamic Island и никогда не рисует их поверх шапки); `html/body/#root` получили `height: -webkit-fill-available`, `margin/padding: 0` и `overflow: hidden`; добавлены классы `.ios-standalone-top` / `.ios-standalone-bottom`, которые в `@supports (-webkit-touch-callout: none)` + `@media (display-mode: standalone)` гарантируют отступы `max(14px, env(safe-area-inset-top))` и `max(12px, env(safe-area-inset-bottom))`; контейнер приложения — `fixed inset-0 h-full w-full` + `style={{ height: '100%' }}` без лишних обёрток.
+- **Длинные названия вещей читаются полностью:** в Каталоге и Сборах `truncate` заменён на `line-clamp-2 break-words leading-snug` (например, «Катушка Daiwa Infinity-5000» влезает в две строки); в Каталоге ряд стал компактнее (`gap-2`).
+- **Сборы — перестройка карточки:** название занимает всю ширину справа от чекбокса и больше не конкурирует с бейджем участника; компактный `AssigneeBadge` (`h-7 px-2.5 text-[11px]`) переехал в мета-строку справа (`ml-auto`) рядом с `#ID · Категория · Место`.
+- **Сборы — наложение кнопки фильтров на флажок устранено:** верхняя строка («ВЗЯЛИ: X / Y», бейдж «осталось N», `FilterToggle`) выровнена по центру (`items-center`), прогресс-бару `ProgressTrail` задан `mt-4` — чистый воздушный зазор.
+- **Память свёрнутости фильтров:** `catalogFiltersOpen` / `packFiltersOpen` вынесены в `store` и сохраняются в `localStorage` (`vd:filters:catalog`, `vd:filters:pack`, по умолчанию раскрыты) — состояние переживает смену вкладок и перезапуск PWA.
+- Инварианты сохранены: защита от кэша GitHub CDN (`RECENT_WINDOW = 90000` + слияние локальных событий в `pullRemote`), инлайновый градиент карточки погоды, генерация PNG только через `node:zlib`, `size?: string | number` + `Number(size)`.
 
 ### v1.0.8
 - iPhone full-screen: `viewport` с `maximum-scale=1, user-scalable=no, viewport-fit=cover`; контейнер приложения на мобильных — `fixed inset-0` (без пустой полосы снизу), на десктопе — прежняя «рамка телефона».

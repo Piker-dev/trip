@@ -389,7 +389,7 @@ return (
 export function ProgressTrail({ packed, total, done }: { packed: number; total: number; done: boolean }) {
 const pct = total ? Math.round((packed / total) * 100) : 0;
 return (
-<div className="relative mt-2.5 h-3 rounded-full bg-paper-200">
+<div className="relative mt-4 h-3 rounded-full bg-paper-200">
 <div
 className={cx('relative h-full overflow-hidden rounded-full transition-[width] duration-500 ease-out', pct > 0 && pct < 100 && 'shine')}
 style={{ width: pct + '%', background: 'linear-gradient(90deg, rgb(var(--c-pine-600)), rgb(var(--c-pine-500)) 55%, #84CC16)' }}

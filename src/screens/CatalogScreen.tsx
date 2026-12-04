@@ -14,7 +14,8 @@ const uniqSorted = (values: (string | undefined)[]): string[] =>
 export function CatalogScreen({ query, setQuery }: { query: string; setQuery: (v: string) => void }) {
 const {
 items, categories, locations, locationIconOf, views, saveView, deleteView,
-setTake, openSheet, bulkTake, bulkDelete
+setTake, openSheet, bulkTake, bulkDelete,
+catalogFiltersOpen, setCatalogFiltersOpen
 } = useApp();
 const [category, setCategory] = useState('all');
 const [sub1, setSub1] = useState('all');
@@ -22,7 +23,7 @@ const [sub2, setSub2] = useState('all');
 const [location, setLocation] = useState('all');
 const [sort, setSort] = useState<CatalogSort>('category');
 /* 1.0.8: панель фильтров можно свернуть кнопкой рядом с поиском. */
-const [filtersOpen, setFiltersOpen] = useState(true);
+/* 1.0.9: свёрнутость панели фильтров берём из store (сохраняется в localStorage). */
 const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 const [noteOpen, setNoteOpen] = useState<string | null>(null);
 const [selectMode, setSelectMode] = useState(false);
@@ -136,11 +137,11 @@ className="h-11 w-full rounded-xl border-2 border-paper-200 bg-surface pl-9 pr-9
 </button>
 )}
 </div>
-<FilterToggle open={filtersOpen} active={filtersActive} onClick={() => setFiltersOpen((v) => !v)} />
+<FilterToggle open={catalogFiltersOpen} active={filtersActive} onClick={() => setCatalogFiltersOpen(!catalogFiltersOpen)} />
 </div>
 {/* Сворачиваемая панель: сортировка + все ленты чипов + сохранённые виды. */}
-<div className={cx('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.22,1,.36,1)]', filtersOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
-<div className={cx('overflow-hidden transition-[opacity,visibility] duration-300', filtersOpen ? 'visible opacity-100' : 'invisible opacity-0')}>
+<div className={cx('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.22,1,.36,1)]', catalogFiltersOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
+<div className={cx('overflow-hidden transition-[opacity,visibility] duration-300', catalogFiltersOpen ? 'visible opacity-100' : 'invisible opacity-0')}>
 <div className="mt-2 flex min-w-0 items-center gap-2" title="Сортировка списка">
 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 border-paper-200 bg-surface text-mute-2" aria-hidden="true">
 <ArrowDownUp size={15} />

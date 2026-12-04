@@ -26,7 +26,7 @@ return (
 <div className="glow-b pointer-events-none fixed -right-24 bottom-[-10%] h-[460px] w-[460px] rounded-full blur-[120px]" aria-hidden="true" />
 {/* 1.0.8: на мобильных приложение жёстко固定在 границах дисплея (fixed inset-0),
 на десктопе — «телефонная рамка» с относительным позиционированием. */}
-<div className="fixed inset-0 flex w-full flex-col overflow-hidden bg-paper-50 sm:relative sm:h-[calc(100dvh-2rem)] sm:max-h-[920px] sm:max-w-[430px] sm:rounded-[2.2rem] sm:border sm:border-pine-700/50 sm:shadow-[0_30px_90px_-20px_rgba(0,0,0,0.8)]">
+<div className="fixed inset-0 flex h-full w-full flex-col overflow-hidden bg-paper-50 sm:relative sm:h-[calc(100dvh-2rem)] sm:max-h-[920px] sm:max-w-[430px] sm:rounded-[2.2rem] sm:border sm:border-pine-700/50 sm:shadow-[0_30px_90px_-20px_rgba(0,0,0,0.8)]" style={{ height: '100%' }}>
 <TopBar />
 <StatusStrip />
 <main ref={mainRef} className="nice-scroll relative flex-1 overflow-y-auto overscroll-contain">

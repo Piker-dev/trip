@@ -14,8 +14,7 @@ const p = me ? palette(me.color) : null;
 const syncing = sync.phase === 'syncing';
 return (
 <header
-className="relative z-30 flex items-center justify-between gap-2 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 backdrop-blur"
-style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
+className="ios-standalone-top relative z-30 flex items-center justify-between gap-2 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 backdrop-blur"
 >
 <div className="flex min-w-0 items-center gap-2.5">
 <span className="brand-chip grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white shadow-md shadow-pine-600/30">
@@ -73,8 +72,7 @@ const tabs: { id: Tab; label: string; icon: NavIcon }[] = [
 ];
 return (
 <nav
-className="relative z-30 border-t border-paper-200 bg-paper-50/95 backdrop-blur"
-style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+className="ios-standalone-bottom relative z-30 border-t border-paper-200 bg-paper-50/95 backdrop-blur"
 aria-label="Основная навигация"
 >
 <div className="grid grid-cols-3">

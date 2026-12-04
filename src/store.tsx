@@ -82,6 +82,10 @@ importCsv: (file: File) => Promise<void>;
 views: SavedView[];
 saveView: (v: Omit<SavedView, 'id'>) => void;
 deleteView: (id: string) => void;
+catalogFiltersOpen: boolean;
+setCatalogFiltersOpen: (v: boolean) => void;
+packFiltersOpen: boolean;
+setPackFiltersOpen: (v: boolean) => void;
 confettiHost: RefObject<HTMLDivElement>;
 }
 const AppCtx = createContext<Ctx | null>(null);
@@ -112,6 +116,21 @@ const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : n
 const [sync, setSync] = useState<SyncState>({ phase: 'local', lastSync: null, error: null, needsInit: false, repoLabel: null });
 const [weather, setWeather] = useState<WeatherState>(EMPTY_WEATHER);
 const [views, setViews] = useState<SavedView[]>([]);
+/* 1.0.9: свёрнутость панелей фильтров хранится в localStorage и переживает перезапуск. */
+const [catalogFiltersOpen, setCatalogFiltersOpenState] = useState<boolean>(() => {
+try { const v = localStorage.getItem('vd:filters:catalog'); return v === null ? true : v !== 'false'; } catch { return true; }
+});
+const [packFiltersOpen, setPackFiltersOpenState] = useState<boolean>(() => {
+try { const v = localStorage.getItem('vd:filters:pack'); return v === null ? true : v !== 'false'; } catch { return true; }
+});
+const setCatalogFiltersOpen = useCallback((v: boolean) => {
+setCatalogFiltersOpenState(v);
+try { localStorage.setItem('vd:filters:catalog', v ? 'true' : 'false'); } catch { /* приватный режим */ }
+}, []);
+const setPackFiltersOpen = useCallback((v: boolean) => {
+setPackFiltersOpenState(v);
+try { localStorage.setItem('vd:filters:pack', v ? 'true' : 'false'); } catch { /* приватный режим */ }
+}, []);
 const httpRef = useRef<Record<string, HttpCacheEntry>>({});
 const eventCacheRef = useRef<Record<string, AppEvent>>({});
 const queueRef = useRef<AppEvent[]>([]);
@@ -844,6 +863,7 @@ renameSubCategory, deleteSubCategory,
 finishTrip, loadTrip, deleteTrip,
 exportCsv, importCsv,
 views, saveView, deleteView,
+catalogFiltersOpen, setCatalogFiltersOpen, packFiltersOpen, setPackFiltersOpen,
 confettiHost
 };
 return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;

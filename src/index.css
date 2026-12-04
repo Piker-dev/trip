@@ -109,7 +109,7 @@ html[data-theme='dark'] {
 }
 @layer base {
 /* iOS: динамическая высота вьюпорта + тёплый фон под safe-area, чтобы снизу не было пустой полосы. */
-html, body, #root { height: 100%; min-height: 100dvh; background-color: #f4f1ea; }
+html, body, #root { height: 100%; height: -webkit-fill-available; min-height: 100dvh; margin: 0; padding: 0; overflow: hidden; background-color: #f4f1ea; }
 html[data-theme='dark'], html[data-theme='dark'] body, html[data-theme='dark'] #root { background-color: #0e1613; }
 body {
 @apply bg-paper-50 font-sans text-pine-950 antialiased;
@@ -146,6 +146,30 @@ background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 8px); }
 .pt-safe { padding-top: max(env(safe-area-inset-top), 12px); }
+.ios-standalone-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+.ios-standalone-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    .ios-standalone-top { padding-top: max(14px, env(safe-area-inset-top)); }
+    .ios-standalone-bottom { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  }
+}
+.ios-standalone-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+.ios-standalone-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    .ios-standalone-top { padding-top: max(14px, env(safe-area-inset-top)); }
+    .ios-standalone-bottom { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  }
+}
+.ios-standalone-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+.ios-standalone-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    .ios-standalone-top { padding-top: max(14px, env(safe-area-inset-top)); }
+    .ios-standalone-bottom { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  }
+}
 .strike { position: relative; }
 .strike::after {
 content: '';
