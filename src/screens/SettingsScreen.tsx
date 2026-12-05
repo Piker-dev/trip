@@ -8,7 +8,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useApp } from '../store';
 import type { ThemeMode } from '../types';
 import { palette } from '../theme';
-import { ActionLink, Avatar, Btn, Icon, IconBtn, SectionTitle, Segmented } from '../components/ui';
+import { ActionLink, Avatar, Btn, Icon, IconBtn, SectionTitle, Segmented, Switch } from '../components/ui';
 import { cx, fmtAgo, things } from '../utils/format';
 /* 1.0.8: длинные списки убраны в сворачиваемые спойлеры с количеством в заголовке. */
 function Spoiler({ icon: I, title, count, children }: {
@@ -28,7 +28,7 @@ return (
 export function SettingsScreen() {
 const {
 items, categories, users, me, trips, locations, locationIconOf, subCategories1, subCategories2,
-theme, setTheme, gh, sync, pending, online, openSheet, setMe, deleteUser, reorderCategories,
+theme, setTheme, gh, sync, pending, online, offlineMode, setOfflineMode, openSheet, setMe, deleteUser, reorderCategories,
 exportCsv, importCsv
 } = useApp();
 const fileRef = useRef<HTMLInputElement>(null);
@@ -104,11 +104,30 @@ options={[{ value: 'light', label: 'Светлая тема' }, { value: 'dark',
 <span className="min-w-0 flex-1">
 <span className="block truncate text-sm font-bold text-pine-950">{gh ? gh.owner + '/' + gh.repo : 'Локальный режим'}</span>
 <span className="block text-xs font-semibold text-mute-2">
-{gh ? fmtAgo(sync.lastSync) + ' · в очереди ' + pending + (online ? '' : ' · офлайн') : 'Подключить закрытый репозиторий семьи'}
+{offlineMode ? 'Офлайн-режим · запросы к GitHub отключены' + (pending > 0 ? ' · не отправлено ' + pending : '') : gh ? fmtAgo(sync.lastSync) + ' · в очереди ' + pending + (online ? '' : ' · офлайн') : 'Подключить закрытый репозиторий семьи'}
 </span>
 </span>
-{sync.phase === 'error' && <span className="shrink-0 rounded-full bg-danger-soft px-2 py-0.5 text-[10px] font-bold text-danger-ink">ошибка</span>}
+{offlineMode ? (
+<span className="shrink-0 rounded-full bg-paper-100 px-2 py-0.5 text-[10px] font-bold text-mute-2">Офлайн-режим</span>
+) : sync.phase === 'error' ? (
+<span className="shrink-0 rounded-full bg-danger-soft px-2 py-0.5 text-[10px] font-bold text-danger-ink">ошибка</span>
+) : null}
 </button>
+{/* 1.1.7: ручной офлайн-режим — запросы к GitHub полностью отключаются. */}
+<div className="flex items-start gap-3 rounded-2xl border border-paper-200 bg-surface p-3 shadow-card">
+<span className="min-w-0 flex-1">
+<span className="block text-sm font-bold text-pine-950">Работать офлайн</span>
+<span className="mt-0.5 block text-[11px] font-medium leading-relaxed text-mute-2">
+Отключить запросы к GitHub; изменения сохранятся локально и отправятся позже
+</span>
+{offlineMode && pending > 0 && (
+<span className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-paper-100 px-1.5 py-0.5 text-[10px] font-bold text-mute-2">
+Не отправлено: {pending}
+</span>
+)}
+</span>
+<Switch checked={offlineMode} onChange={() => setOfflineMode(!offlineMode)} label="Работать офлайн" />
+</div>
 {gh && (
 <Btn block variant="outline" icon={QrCode} onClick={() => openSheet({ type: 'invite' })}>
 Пригласить участника (Ссылка и QR)
@@ -318,7 +337,7 @@ ID — 5-значный номер: первые две цифры — блок 
 </details>
 </section>
 <p className="flex items-center justify-center gap-1.5 pb-2 pt-1 text-[11px] font-semibold text-mute-1">
-PWA 1.1.6 · оффлайн чек-лист для сбора вещей · В дорогу
+PWA 1.1.7 · оффлайн чек-лист для сбора вещей · В дорогу
 </p>
 </div>
 </div>

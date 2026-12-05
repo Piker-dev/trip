@@ -41,6 +41,8 @@ categoryOf: (id: string) => Category;
 userOf: (id: string | null) => User | undefined;
 locationIconOf: (name: string) => string;
 online: boolean;
+offlineMode: boolean;
+setOfflineMode: (v: boolean) => void;
 gh: GitHubConfig | null;
 sync: SyncState;
 pending: number;
@@ -129,6 +131,13 @@ const setPackFiltersOpen = useCallback((v: boolean) => {
 setPackFiltersOpenState(v);
 try { localStorage.setItem('vd:filters:pack', v ? 'true' : 'false'); } catch { /* приватный режим */ }
 }, []);
+/* 1.1.7: ручной офлайн-режим. Пока он включён, приложение не делает НИ ОДНОГО
+запроса к GitHub: очередь копится локально в IndexedDB и уходит сразу после выключения. */
+const [offlineMode, setOfflineModeState] = useState<boolean>(() => {
+try { return localStorage.getItem('vd:offlineMode') === 'true'; } catch { return false; }
+});
+const offlineRef = useRef(offlineMode);
+offlineRef.current = offlineMode;
 const httpRef = useRef<Record<string, HttpCacheEntry>>({});
 const eventCacheRef = useRef<Record<string, AppEvent>>({});
 const queueRef = useRef<AppEvent[]>([]);
@@ -295,6 +304,7 @@ return { ...snap, events: sortEvents(dedupe([...snap.events, ...localEvents])) }
 }, []);
 const syncNow = useCallback(async () => {
 const cfg = ghRef.current;
+if (offlineRef.current) { setSync((s) => ({ ...s, phase: 'offline', error: null })); return; }
 if (!cfg) { setSync((s) => ({ ...s, phase: 'local' })); return; }
 if (syncingRef.current) return;
 if (!navigator.onLine) {
@@ -337,6 +347,18 @@ setSync((s) => ({ ...s, phase: 'error', error: message }));
 syncingRef.current = false;
 }
 }, [flushQueue, pullRemote]);
+/* 1.1.7: включение тумблера гасит таймеры и запросы; выключение — сразу выгружает очередь. */
+const setOfflineMode = useCallback((v: boolean) => {
+setOfflineModeState(v);
+offlineRef.current = v;
+try { localStorage.setItem('vd:offlineMode', v ? 'true' : 'false'); } catch { /* приватный режим */ }
+if (v) {
+window.clearTimeout(pushTimer.current);
+setSync((s) => ({ ...s, phase: 'offline', error: null }));
+} else {
+void syncNow();
+}
+}, [syncNow]);
 /* Автоотправка локальной очереди событий в GitHub — через 1500 мс после изменения. */
 const schedulePush = useCallback(() => {
 window.clearTimeout(pushTimer.current);
@@ -351,7 +373,7 @@ setQueue(queueRef.current);
 void db.saveQueue(queueRef.current);
 rememberRecent(events);
 if (opts.toast) pushToast(opts.toast, opts.kind ?? 'success', opts.undo);
-if (ghRef.current) {
+if (ghRef.current && !offlineRef.current) {
 if (opts.immediate) {
 window.clearTimeout(pushTimer.current);
 void syncNow();
@@ -367,11 +389,11 @@ dismissToast(t.id);
 }, [dismissToast, emit]);
 /* ── автопроверка каждые 15 секунд на «Сборах» ── */
 useEffect(() => {
-if (!ready || !gh || tab !== 'pack' || !online) return;
+if (!ready || !gh || tab !== 'pack' || !online || offlineMode) return;
 const id = window.setInterval(() => { void syncNow(); }, 15000);
 return () => window.clearInterval(id);
-}, [ready, gh, tab, online, syncNow]);
-useEffect(() => { if (ready && gh) void syncNow(); }, [ready, gh, syncNow]);
+}, [ready, gh, tab, online, offlineMode, syncNow]);
+useEffect(() => { if (ready && gh && !offlineMode) void syncNow(); }, [ready, gh, offlineMode, syncNow]);
 useEffect(() => {
 const onVisible = () => { if (document.visibilityState === 'visible' && ghRef.current) void syncNow(); };
 const onOnline = () => { if (ghRef.current) void syncNow(); };
@@ -854,7 +876,7 @@ theme, setTheme,
 sheet, sheetKey, openSheet, closeSheet,
 toasts, dismissToast, undoToast,
 categoryOf, userOf, locationIconOf,
-online, gh, sync, pending: queue.length, syncNow, connect, disconnect, initRepository,
+online, offlineMode, setOfflineMode, gh, sync, pending: queue.length, syncNow, connect, disconnect, initRepository,
 weather, refreshWeather, setTripConfig,
 addItem, updateItem, deleteItem, setTake, assign, setPacked,
 bulkTake, bulkPack, bulkDelete, bulkCategory, clearAllToTake,

@@ -114,7 +114,7 @@ return (
 <span className="lg:hidden"><IconBtn icon={ListChecks} label={selectMode ? 'Выйти из выбора' : 'Выбрать несколько'} active={selectMode}
 onClick={() => (selectMode ? exitSelect() : setSelectMode(true))} /></span>
 {groups.length > 1 && (
-<IconBtn icon={allCollapsed ? ChevronsUpDown : ChevronsDownUp} label={allCollapsed ? 'Развернуть все' : 'Свернуть все'} onClick={toggleAll} />
+<span className="lg:hidden"><IconBtn icon={allCollapsed ? ChevronsUpDown : ChevronsDownUp} label={allCollapsed ? 'Развернуть все' : 'Свернуть все'} onClick={toggleAll} /></span>
 )}
 </div>
 </div>
@@ -137,6 +137,16 @@ className="h-11 w-full rounded-xl border-2 border-paper-200 bg-surface pl-9 pr-9
 )}
 </div>
 <FilterToggle open={catalogFiltersOpen} active={filtersActive} onClick={() => setCatalogFiltersOpen(!catalogFiltersOpen)} />
+{/* 1.1.7: на ПК добавление вещи — горизонтальная кнопка в одну строку с поиском и фильтрами. */}
+<Btn className="hidden shrink-0 lg:inline-flex" icon={Plus}
+onClick={() => openSheet({ type: 'item', presetCategory: category !== 'all' ? category : undefined })}>
+Добавить вещь
+</Btn>
+{takenCount > 0 && (
+<ActionLink onClick={clearAllToTake} className="hidden shrink-0 lg:inline-flex" title="Снять отметку «В поездку» со всех вещей">
+<X size={11} />Очистить ({takenCount})
+</ActionLink>
+)}
 </div>
 {/* Сворачиваемая панель: сортировка + все ленты чипов + сохранённые виды. */}
 <div className={cx('grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.22,1,.36,1)]', catalogFiltersOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
@@ -161,8 +171,8 @@ className="h-11 w-full rounded-xl border-2 border-paper-200 bg-surface pl-9 pr-9
 </ActionLink>
 )}
 </div>
-<div className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap" role="group" aria-label="Категории">
-<Layer1Icon size={13} className="shrink-0 text-pine-400" />
+<div className="no-scrollbar -mx-4 mt-2 flex items-center gap-1.5 overflow-x-auto px-4 lg:flex-wrap" role="group" aria-label="Категории">
+<span className="flex h-8 w-5 shrink-0 items-center justify-center"><Layer1Icon size={13} className="text-pine-400" /></span>
 <Chip active={category === 'all'} onClick={() => pickCategory('all')} count={items.length} icon="tag">Все</Chip>
 {categories.map((c) => (
 <Chip key={c.id} active={category === c.id} icon={c.icon} count={items.filter((i) => i.category === c.id).length}
@@ -173,7 +183,7 @@ onClick={() => pickCategory(c.id)}>
 </div>
 {sub1Visible.length > 0 && (
 <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 1">
-<Layer2Icon size={13} className="shrink-0 text-pine-400" />
+<span className="flex h-8 w-5 shrink-0 items-center justify-center"><Layer2Icon size={13} className="text-pine-400" /></span>
 <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap">
 <SubChip active={sub1 === 'all'} label="Все" count={sub1Base.length} onClick={() => setSub1('all')} />
 {sub1Visible.map((s) => (
@@ -184,7 +194,7 @@ onClick={() => pickCategory(c.id)}>
 )}
 {sub2Visible.length > 0 && (
 <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 2">
-<Layer3Icon size={13} className="shrink-0 text-pine-400" />
+<span className="flex h-8 w-5 shrink-0 items-center justify-center"><Layer3Icon size={13} className="text-pine-400" /></span>
 <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap">
 <SubChip active={sub2 === 'all'} label="Все" count={sub2Base.length} onClick={() => setSub2('all')} />
 {sub2Visible.map((s) => (
@@ -194,7 +204,7 @@ onClick={() => pickCategory(c.id)}>
 </div>
 )}
 <div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Места хранения">
-<MapPin size={13} className="shrink-0 text-mute-1" />
+<span className="flex h-8 w-5 shrink-0 items-center justify-center"><MapPin size={13} className="text-mute-1" /></span>
 <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap">
 <LocChip active={location === 'all'} onClick={() => setLocation('all')} icon="pin">Везде</LocChip>
 {locations.map((l) => (
@@ -208,7 +218,7 @@ count={items.filter((i) => i.location === l).length} onClick={() => setLocation(
 </div>
 </div>
 </div>
-<div className="hidden px-4 pb-24 pt-3 lg:block lg:pb-24">
+<div className="hidden px-4 pb-24 pt-3 lg:block lg:pb-5">
 <CatalogTable
 items={filtered}
 categories={categories}
@@ -318,12 +328,7 @@ onConfirm: () => { bulkDelete(selected); exitSelect(); }
 </div>
 )}
 {!selectMode && (
-<div className="absolute right-4 z-30 flex items-center gap-2.5 bottom-[calc(92px_+_env(safe-area-inset-bottom))] lg:bottom-5 lg:right-6">
-{takenCount > 0 && (
-<ActionLink onClick={clearAllToTake} className="hidden lg:inline-flex" title="Снять отметку «В поездку» со всех вещей">
-<X size={11} />Очистить ({takenCount})
-</ActionLink>
-)}
+<div className="absolute right-4 z-30 flex items-center gap-2.5 bottom-[calc(92px_+_env(safe-area-inset-bottom))] lg:hidden">
 <button
 onClick={() => openSheet({ type: 'item', presetCategory: category !== 'all' ? category : undefined })}
 aria-label="Добавить вещь"

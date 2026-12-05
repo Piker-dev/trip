@@ -9,7 +9,7 @@ import { palette } from '../theme';
 import type { Tab } from '../types';
 type NavIcon = ComponentType<{ size?: string | number; className?: string }>;
 export function TopBar() {
-const { me, theme, setTheme, openSheet, sync, pending, online, gh, syncNow } = useApp();
+const { me, theme, setTheme, openSheet, sync, pending, online, offlineMode, gh, syncNow } = useApp();
 const p = me ? palette(me.color) : null;
 const syncing = sync.phase === 'syncing';
 return (
@@ -28,14 +28,14 @@ className="ios-standalone-top relative z-30 flex items-center justify-between ga
 <div className="flex shrink-0 items-center gap-1">
 <button
 onClick={() => (gh ? void syncNow() : openSheet({ type: 'sync' }))}
-aria-label={gh ? 'Обновить данные' : 'Подключить GitHub'}
-title={gh ? 'Синхронизация · в очереди ' + pending : 'Локальный режим · подключить GitHub'}
+aria-label={offlineMode ? 'Офлайн-режим' : gh ? 'Обновить данные' : 'Подключить GitHub'}
+title={offlineMode ? 'Офлайн-режим · в очереди ' + pending : gh ? 'Синхронизация · в очереди ' + pending : 'Локальный режим · подключить GitHub'}
 className={cx(
 'relative grid h-9 w-9 place-items-center rounded-lg transition active:scale-90',
-sync.phase === 'error' ? 'bg-danger-soft text-danger-ink' : gh ? 'bg-pine-100 text-pine-500' : 'bg-paper-100 text-mute-2'
+offlineMode ? 'bg-paper-100 text-mute-2' : sync.phase === 'error' ? 'bg-danger-soft text-danger-ink' : gh ? 'bg-pine-100 text-pine-500' : 'bg-paper-100 text-mute-2'
 )}
 >
-{syncing ? <Spinner size={16} className="animate-spin" /> : !online ? <WifiOff size={16} /> : gh ? <RefreshCw size={16} /> : <CloudOff size={16} />}
+{offlineMode ? <WifiOff size={16} /> : syncing ? <Spinner size={16} className="animate-spin" /> : !online ? <WifiOff size={16} /> : gh ? <RefreshCw size={16} /> : <CloudOff size={16} />}
 {pending > 0 && (
 <span className="absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-trail-500 px-1 text-[9px] font-bold text-[#1c1917] ring-2 ring-paper-50">
 {pending}
@@ -107,7 +107,7 @@ done ? 'bg-ok-mid text-white' : 'bg-trail-500 text-[#1c1917]'
 }
 /* 1.1.0: боковая навигация для десктопа (>= 1024px). На мобильных скрыта. */
 export function Sidebar() {
-const { tab, setTab, items, gh, sync, pending, syncNow, online, theme, setTheme, me, openSheet } = useApp();
+const { tab, setTab, items, gh, sync, pending, syncNow, online, offlineMode, theme, setTheme, me, openSheet } = useApp();
 const taken = items.filter((i) => i.toTake);
 const left = taken.filter((i) => !i.packed).length;
 const syncing = sync.phase === 'syncing';
@@ -154,14 +154,14 @@ on ? 'bg-pine-600 text-white shadow-md shadow-pine-600/25' : 'text-mute-2 hover:
 <div className="space-y-2 border-t border-paper-200 px-3 py-4">
 <button
 onClick={() => (gh ? void syncNow() : openSheet({ type: 'sync' }))}
-aria-label={gh ? 'Обновить данные' : 'Подключить GitHub'}
+aria-label={offlineMode ? 'Офлайн-режим' : gh ? 'Обновить данные' : 'Подключить GitHub'}
 className={cx(
 'flex w-full items-center gap-2.5 rounded-xl border-2 px-3 py-2.5 text-[13px] font-bold transition active:scale-[.98]',
-sync.phase === 'error' ? 'border-danger-mid/40 bg-danger-soft text-danger-ink' : gh ? 'border-pine-200 bg-pine-50 text-pine-700 hover:border-pine-300' : 'border-paper-200 bg-surface text-mute-2 hover:border-pine-300'
+offlineMode ? 'border-paper-200 bg-surface text-mute-2' : sync.phase === 'error' ? 'border-danger-mid/40 bg-danger-soft text-danger-ink' : gh ? 'border-pine-200 bg-pine-50 text-pine-700 hover:border-pine-300' : 'border-paper-200 bg-surface text-mute-2 hover:border-pine-300'
 )}
 >
-{syncing ? <Spinner size={16} className="animate-spin" /> : !online ? <WifiOff size={16} /> : gh ? <RefreshCw size={16} /> : <CloudOff size={16} />}
-<span className="min-w-0 flex-1 truncate text-left">{gh ? 'Синхронизация' : 'Подключить GitHub'}</span>
+{offlineMode ? <WifiOff size={16} /> : syncing ? <Spinner size={16} className="animate-spin" /> : !online ? <WifiOff size={16} /> : gh ? <RefreshCw size={16} /> : <CloudOff size={16} />}
+<span className="min-w-0 flex-1 truncate text-left">{offlineMode ? 'Офлайн-режим' : gh ? 'Синхронизация' : 'Подключить GitHub'}</span>
 {pending > 0 && (
 <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-trail-500 px-1 text-[10px] font-bold text-[#1c1917]">{pending}</span>
 )}
@@ -188,7 +188,7 @@ className="flex w-full items-center gap-2.5 rounded-xl border-2 border-paper-200
 }
 
 export function StatusStrip() {
-const { online, sync, gh, pending, openSheet } = useApp();
+const { online, offlineMode, sync, gh, pending, openSheet } = useApp();
 const [installEvent, setInstallEvent] = useState<{ prompt: () => void } | null>(null);
 useEffect(() => {
 const handler = (e: Event) => {
@@ -199,9 +199,10 @@ window.addEventListener('beforeinstallprompt', handler);
 return () => window.removeEventListener('beforeinstallprompt', handler);
 }, []);
 const messages: string[] = [];
-if (!online) messages.push('Офлайн — всё работает, изменения копятся локально');
-if (online && sync.phase === 'error' && sync.error) messages.push(sync.error);
-if (online && gh && pending > 0 && sync.phase !== 'syncing') messages.push('В очереди ' + things(pending) + ' — отправим автоматически');
+if (offlineMode) messages.push('Офлайн-режим' + (pending > 0 ? ' · не отправлено ' + things(pending) : ' · запросы к GitHub отключены'));
+else if (!online) messages.push('Офлайн — всё работает, изменения копятся локально');
+if (online && !offlineMode && sync.phase === 'error' && sync.error) messages.push(sync.error);
+if (online && !offlineMode && gh && pending > 0 && sync.phase !== 'syncing') messages.push('В очереди ' + things(pending) + ' — отправим автоматически');
 if (sync.needsInit) messages.push('Репозиторий пуст — инициализируйте структуру');
 if (!messages.length && !installEvent) return null;
 return (
@@ -212,7 +213,7 @@ key={m}
 onClick={() => openSheet({ type: 'sync' })}
 className={cx(
 'anim-rise flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-[11px] font-bold',
-sync.phase === 'error' ? 'border-danger-mid/40 bg-danger-soft text-danger-ink' : 'border-trail-500/40 bg-trail-100 text-trail-700'
+offlineMode ? 'border-paper-200 bg-paper-100 text-mute-2' : sync.phase === 'error' ? 'border-danger-mid/40 bg-danger-soft text-danger-ink' : 'border-trail-500/40 bg-trail-100 text-trail-700'
 )}
 >
 <WifiOff size={14} className="shrink-0" />
