@@ -1,6 +1,6 @@
 # Паспорт проекта: PWA «В дорогу» (`trip`)
 
-**Текущая стабильная версия:** `1.1.7`  
+**Текущая стабильная версия:** `1.1.8`  
 **Автор и владелец продукта:** `Piker-dev`  
 **Стек:** React 18, TypeScript, Vite, Tailwind CSS, `vite-plugin-pwa`, `idb-keyval` (IndexedDB), `lucide-react`, Open-Meteo API, GitHub REST API.
 
@@ -18,7 +18,7 @@
 
 ---
 
-## 2. Текущий функционал (на версии `1.1.7`)
+## 2. Текущий функционал (на версии `1.1.8`)
 
 1.  **Каталог вещей («Склад»):**
     *   Добавление вещей компактной круглой кнопкой `+`.
@@ -57,6 +57,7 @@
     *   Все пропсы размеров иконок типизированы как `size?: string | number` и приводятся через `Number(size)`.
 Единый стиль второстепенных действий (`ActionLink` в `src/components/ui.tsx`): все компактные текстовые ссылки-пилюли («Очистить (N)», «Сбросить · N», «Взять все», «Изменить», «Удалить», «Вернуть», «Назначить ответственного», action2 в `EmptyState`) используют только компонент `ActionLink` с классами `inline-flex items-center gap-1 rounded-md border border-[#183d2c]/25 bg-[#e6efe9] px-1.5 py-0.5 text-[11px] font-medium text-[#183d2c] underline decoration-dotted underline-offset-2 transition hover:bg-[#d8e7de] active:scale-95 dark:border-[#6ee7b7]/35 dark:bg-[#1a3529] dark:text-[#e2f1e8] dark:hover:bg-[#234636]`. Цветные бейджи участников под единый стандарт не попадают.
 Иконки уровней фильтров (`src/components/FishingIcons.tsx`): `Layer1Icon` — основная категория (1-й уровень), `Layer2Icon` — подкатегория 1 (2-й уровень), `Layer3Icon` — подкатегория 2 (3-й уровень). Линейный стиль, `strokeWidth={2}`, `size?: string | number` + `Number(size)`; устанавливаются слева от соответствующих лент фильтров в Каталоге и на Сборах.
+Каталог на ПК (`lg:`) — фиксированная высота окна и внутренний скролл таблицы: корень `CatalogScreen` — `lg:flex lg:h-full lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden lg:pb-4`, шапка «База вещей» и строка поиска с панелью фильтров — `lg:shrink-0` (не прокручиваются), контейнер таблицы — `lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto` без `pb-24`/`lg:pb-5`. Внутри `CatalogTable` карточка — `lg:flex lg:min-h-0 lg:flex-1 lg:flex-col`, полоса массовых действий — `lg:shrink-0`, скроллится только область строк `nice-scroll … lg:max-h-none lg:min-h-0 lg:flex-1` с `sticky top-0` у `thead`. В `App.tsx` `<main>` и обёртка вкладки на `lg:` для `catalog` — `lg:flex lg:flex-col lg:overflow-hidden`, для `pack`/`settings` — `lg:overflow-y-auto`. Мобильная версия (`< lg`) не меняется.
 
 6.  **Деплой GitHub Pages (`.github/workflows/deploy.yml`):**
     *   Используются `node-version: 22`, `actions/upload-pages-artifact@v4`, `actions/deploy-pages@v4` и блок `environment: name: github-pages`. Не откатывать на `@v3`!
@@ -78,6 +79,16 @@
 ## 5. Журнал версий (Changelog)
 
 > **Правило для LLM:** При генерации любого нового патча `update-1.0.X.mjs` обязательно допиши блок новой версии сразу под этой строкой в корневом `PROJECT_PASSPORT.md`.
+
+### v1.1.8
+- Иконки уровней фильтров (`Layer1Icon` / `Layer2Icon` / `Layer3Icon` / `MapPin`) выровнены по центру ПЕРВОЙ (верхней) плашки: строки лент в Каталоге и на Сборах получили `items-start` вместо `items-center`, контейнер левой иконки — `flex h-[30px] w-5 shrink-0 items-center justify-center`. При переносе чипов на 2–3 строки иконка больше не «уезжает» в середину многострочного блока.
+- Каталог на ПК (`lg:`) занимает ровно высоту окна: корневой контейнер экрана — `lg:flex lg:h-full lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden lg:pb-4`. Шапка «База вещей», строка поиска, кнопки «Фильтры» / «+ Добавить вещь» / «Очистить» и раскрывающаяся панель фильтров получили `lg:shrink-0` и не прокручиваются вместе со страницей.
+- Контейнер `CatalogTable` на `lg:` — `lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto` (убраны `pb-24` и `lg:pb-5`): нижний край рамки таблицы всегда на одном уровне с кнопкой профиля в `Sidebar` и при свёрнутых, и при развёрнутых фильтрах.
+- `CatalogTable` на `lg:` — карточка `lg:flex lg:min-h-0 lg:flex-1 lg:flex-col`, полоса массовых действий `lg:shrink-0`, область строк `nice-scroll … lg:max-h-none lg:min-h-0 lg:flex-1`: прокручиваются только строки таблицы, `thead` остаётся приклеенным `sticky top-0`.
+- `src/App.tsx`: `<main>` и обёртка вкладки на `lg:` для `catalog` получают `lg:flex lg:flex-col lg:overflow-hidden` (нет двойного скроллбара всей страницы), для `pack` и `settings` сохранено `lg:overflow-y-auto`.
+- Мобильная версия (`< lg`) не изменена: все правки раскладки применены строго через `lg:`; мобильный список карточек, плавающая кнопка «+», отступ `pb-24` и sticky-шапка поиска сохранены.
+- Версия обновлена: `package.json` → `1.1.8`, подвал настроек → `PWA 1.1.8`.
+- Архитектурные инварианты сохранены: `RECENT_WINDOW = 90000` + слияние `localEvents` в `pullRemote`, инлайновый градиент карточки погоды, PNG только через `node:zlib`, `size?: string | number` + `Number(size)`, `Btn` `icon?: IconComponent`, запросы к `api.github.com` без CORS-запрещённых заголовков и без перехвата Workbox, iOS Safari standalone. `.github/workflows/deploy.yml` и `src/api/github.ts` не изменялись.
 
 ### v1.1.7
 - Тумблер «Работать офлайн»: в `store.tsx` добавлены `offlineMode` (по умолчанию `false`, хранится в `localStorage` под ключом `vd:offlineMode`) и `setOfflineMode(v)`. При включённом режиме полностью отключены фоновые и ручные запросы к GitHub (`flushQueue` и `pullRemote` не выполняются, ошибки синхронизации не появляются), изменения продолжают сохраняться в `IndexedDB` и копиться в очереди. При выключении тумблера сразу запускается `syncNow()` и очередь уходит в репозиторий.

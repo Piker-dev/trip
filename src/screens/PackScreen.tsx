@@ -207,8 +207,8 @@ accent={filter === 'mine' && me ? { background: palette(me.color).bg, color: pal
 </div>
 {total > 0 && (
 <div className="mt-2 space-y-1.5">
-<div className="flex items-center gap-1.5" role="group" aria-label="Хештеги категорий">
-<span className="flex h-8 w-5 shrink-0 items-center justify-center"><Layer1Icon size={13} className="text-mute-1" /></span>
+<div className="flex items-start gap-1.5" role="group" aria-label="Хештеги категорий">
+<span className="flex h-[30px] w-5 shrink-0 items-center justify-center"><Layer1Icon size={13} className="text-mute-1" /></span>
 <div className="no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-4">
 {categories.map((c) => {
 const p = palette(c.color);
@@ -220,8 +220,8 @@ count={catCount(c.id)} fg={p.fg} dot={p.dot} onClick={() => toggleCat(c.id)} />
 </div>
 </div>
 {sub1Options.length > 0 && (
-<div className="flex items-center gap-1.5" role="group" aria-label="Хештеги подкатегории 1">
-<span className="flex h-8 w-5 shrink-0 items-center justify-center"><Layer2Icon size={13} className="text-pine-400" /></span>
+<div className="flex items-start gap-1.5" role="group" aria-label="Хештеги подкатегории 1">
+<span className="flex h-[30px] w-5 shrink-0 items-center justify-center"><Layer2Icon size={13} className="text-pine-400" /></span>
 <div className="no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-4">
 {sub1Options.map((s) => (
 <SubChip key={s} active={tagSub1.includes(s)} label={s} count={sub1Count(s)} onClick={() => toggleSub1(s)} />
@@ -230,8 +230,8 @@ count={catCount(c.id)} fg={p.fg} dot={p.dot} onClick={() => toggleCat(c.id)} />
 </div>
 )}
 {sub2Options.length > 0 && (
-<div className="flex items-center gap-1.5" role="group" aria-label="Хештеги подкатегории 2">
-<span className="flex h-8 w-5 shrink-0 items-center justify-center"><Layer3Icon size={13} className="text-pine-400" /></span>
+<div className="flex items-start gap-1.5" role="group" aria-label="Хештеги подкатегории 2">
+<span className="flex h-[30px] w-5 shrink-0 items-center justify-center"><Layer3Icon size={13} className="text-pine-400" /></span>
 <div className="no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-4">
 {sub2Options.map((s) => (
 <SubChip key={s} active={tagSub2.includes(s)} label={s} count={sub2Count(s)} onClick={() => toggleSub2(s)} />
@@ -239,8 +239,8 @@ count={catCount(c.id)} fg={p.fg} dot={p.dot} onClick={() => toggleCat(c.id)} />
 </div>
 </div>
 )}
-<div className="flex items-center gap-1.5" role="group" aria-label="Хештеги мест хранения">
-<span className="flex h-8 w-5 shrink-0 items-center justify-center"><MapPin size={13} className="text-mute-1" /></span>
+<div className="flex items-start gap-1.5" role="group" aria-label="Хештеги мест хранения">
+<span className="flex h-[30px] w-5 shrink-0 items-center justify-center"><MapPin size={13} className="text-mute-1" /></span>
 <div className="no-scrollbar -mr-4 flex gap-1.5 overflow-x-auto pr-4">
 {locations.map((l) => (
 <HashChip key={l} active={tagLocs.includes(l)} label={l} icon={locationIconOf(l)}

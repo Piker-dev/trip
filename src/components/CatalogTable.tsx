@@ -103,11 +103,11 @@ const renderTh = (k: SortKey | null, label: string, extra?: string) => (
 </th>
 );
 return (
-<div className="overflow-hidden rounded-2xl border border-paper-200 bg-surface shadow-card">
+<div className="overflow-hidden rounded-2xl border border-paper-200 bg-surface shadow-card lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
 <datalist id="vd-tbl-sub1">{subCategories1.map((o) => <option key={o} value={o} />)}</datalist>
 <datalist id="vd-tbl-sub2">{subCategories2.map((o) => <option key={o} value={o} />)}</datalist>
 {selected.length > 0 && (
-<div className="flex flex-wrap items-center gap-2 border-b border-paper-200 bg-pine-50 px-4 py-2">
+<div className="flex flex-wrap items-center gap-2 border-b border-paper-200 bg-pine-50 px-4 py-2 lg:shrink-0">
 <span className="text-[12px] font-bold text-pine-800">Выбрано: {things(selected.length)}</span>
 <Btn size="sm" onClick={() => { bulkTake(selected, true); setSelected([]); }}>В поездку</Btn>
 <Btn size="sm" variant="soft" onClick={() => { bulkTake(selected, false); setSelected([]); }}>Убрать</Btn>
@@ -121,7 +121,7 @@ onClick={() => openSheet({ type: 'confirm', title: 'Удалить вещи?', t
 </button>
 </div>
 )}
-<div className="nice-scroll max-h-[75vh] overflow-auto">
+<div className="nice-scroll max-h-[75vh] overflow-auto lg:max-h-none lg:min-h-0 lg:flex-1">
 <table className="w-full border-collapse text-[13px]">
 <thead>
 <tr>

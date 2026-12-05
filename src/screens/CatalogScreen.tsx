@@ -97,8 +97,8 @@ setSub2('all');
 setCollapsed((m) => (id === 'all' ? m : { ...m, [id]: false }));
 };
 return (
-<>
-<div className="flex items-start justify-between gap-2 px-4 pb-2 pt-4">
+<div className="lg:flex lg:h-full lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden lg:pb-4">
+<div className="flex items-start justify-between gap-2 px-4 pb-2 pt-4 lg:shrink-0">
 <div className="min-w-0">
 <h1 className="font-display text-lg font-bold text-pine-950">База вещей</h1>
 <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold text-mute-2">
@@ -118,7 +118,7 @@ onClick={() => (selectMode ? exitSelect() : setSelectMode(true))} /></span>
 )}
 </div>
 </div>
-<div className="sticky top-0 z-20 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-1 backdrop-blur">
+<div className="sticky top-0 z-20 border-b border-paper-200 bg-paper-50/95 px-4 pb-2.5 pt-1 backdrop-blur lg:static lg:z-auto lg:shrink-0">
 {/* Поиск + компактная кнопка сворачивания фильтров справа. */}
 <div className="flex items-center gap-2">
 <div className="relative min-w-0 flex-1">
@@ -171,8 +171,8 @@ onClick={() => openSheet({ type: 'item', presetCategory: category !== 'all' ? ca
 </ActionLink>
 )}
 </div>
-<div className="no-scrollbar -mx-4 mt-2 flex items-center gap-1.5 overflow-x-auto px-4 lg:flex-wrap" role="group" aria-label="Категории">
-<span className="flex h-8 w-5 shrink-0 items-center justify-center"><Layer1Icon size={13} className="text-pine-400" /></span>
+<div className="no-scrollbar -mx-4 mt-2 flex items-start gap-1.5 overflow-x-auto px-4 lg:flex-wrap" role="group" aria-label="Категории">
+<span className="flex h-[30px] w-5 shrink-0 items-center justify-center"><Layer1Icon size={13} className="text-pine-400" /></span>
 <Chip active={category === 'all'} onClick={() => pickCategory('all')} count={items.length} icon="tag">Все</Chip>
 {categories.map((c) => (
 <Chip key={c.id} active={category === c.id} icon={c.icon} count={items.filter((i) => i.category === c.id).length}
@@ -182,8 +182,8 @@ onClick={() => pickCategory(c.id)}>
 ))}
 </div>
 {sub1Visible.length > 0 && (
-<div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 1">
-<span className="flex h-8 w-5 shrink-0 items-center justify-center"><Layer2Icon size={13} className="text-pine-400" /></span>
+<div className="mt-1.5 flex items-start gap-1.5" role="group" aria-label="Подкатегория 1">
+<span className="flex h-[30px] w-5 shrink-0 items-center justify-center"><Layer2Icon size={13} className="text-pine-400" /></span>
 <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap">
 <SubChip active={sub1 === 'all'} label="Все" count={sub1Base.length} onClick={() => setSub1('all')} />
 {sub1Visible.map((s) => (
@@ -193,8 +193,8 @@ onClick={() => pickCategory(c.id)}>
 </div>
 )}
 {sub2Visible.length > 0 && (
-<div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Подкатегория 2">
-<span className="flex h-8 w-5 shrink-0 items-center justify-center"><Layer3Icon size={13} className="text-pine-400" /></span>
+<div className="mt-1.5 flex items-start gap-1.5" role="group" aria-label="Подкатегория 2">
+<span className="flex h-[30px] w-5 shrink-0 items-center justify-center"><Layer3Icon size={13} className="text-pine-400" /></span>
 <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap">
 <SubChip active={sub2 === 'all'} label="Все" count={sub2Base.length} onClick={() => setSub2('all')} />
 {sub2Visible.map((s) => (
@@ -203,8 +203,8 @@ onClick={() => pickCategory(c.id)}>
 </div>
 </div>
 )}
-<div className="mt-1.5 flex items-center gap-1.5" role="group" aria-label="Места хранения">
-<span className="flex h-8 w-5 shrink-0 items-center justify-center"><MapPin size={13} className="text-mute-1" /></span>
+<div className="mt-1.5 flex items-start gap-1.5" role="group" aria-label="Места хранения">
+<span className="flex h-[30px] w-5 shrink-0 items-center justify-center"><MapPin size={13} className="text-mute-1" /></span>
 <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:flex-wrap">
 <LocChip active={location === 'all'} onClick={() => setLocation('all')} icon="pin">Везде</LocChip>
 {locations.map((l) => (
@@ -218,7 +218,7 @@ count={items.filter((i) => i.location === l).length} onClick={() => setLocation(
 </div>
 </div>
 </div>
-<div className="hidden px-4 pb-24 pt-3 lg:block lg:pb-5">
+<div className="hidden px-4 pt-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-y-auto">
 <CatalogTable
 items={filtered}
 categories={categories}
@@ -339,6 +339,6 @@ className="grid h-13 w-13 place-items-center rounded-full bg-pine-700 text-white
 </button>
 </div>
 )}
-</>
+</div>
 );
 }

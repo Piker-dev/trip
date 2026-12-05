@@ -31,13 +31,13 @@ return (
 <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden lg:h-full">
 <TopBar />
 <StatusStrip />
-<main ref={mainRef} className="nice-scroll relative flex-1 overflow-y-auto overscroll-contain">
+<main ref={mainRef} className={'nice-scroll relative flex-1 overflow-y-auto overscroll-contain ' + (tab === 'catalog' ? 'lg:flex lg:flex-col lg:overflow-hidden' : 'lg:overflow-y-auto')}>
 {!ready ? (
 <div className="space-y-3 px-4 pt-6">
 {[0, 1, 2, 3].map((i) => <div key={i} className="h-20 animate-pulse rounded-2xl bg-paper-100" />)}
 </div>
 ) : (
-<div key={tab} className="anim-rise pb-28 lg:pb-8">
+<div key={tab} className={tab === 'catalog' ? 'anim-rise pb-28 lg:flex lg:h-full lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden lg:pb-0' : 'anim-rise pb-28 lg:pb-8'}>
 {tab === 'catalog' && <CatalogScreen query={query} setQuery={setQuery} />}
 {tab === 'pack' && <PackScreen onSearchThing={goSearchThing} />}
 {tab === 'settings' && <SettingsScreen />}
